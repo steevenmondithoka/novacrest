@@ -17,6 +17,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   X,
   MapPin,
 } from "lucide-react";
@@ -79,6 +80,72 @@ const fmt = (d) =>
     month: "short",
     year: "numeric",
   });
+
+const UpdatesFeed = ({ items }) => {
+  const [open, setOpen] = useState(null);
+  return (
+    <div className="no-scrollbar max-h-[560px] space-y-3 overflow-y-auto scroll-smooth pr-1">
+      {items.map((u) => {
+        const isOpen = open === u.id;
+        return (
+          <article
+            key={u.id}
+            className="rounded-2xl border border-zinc-200 bg-zinc-50/60 p-5 transition hover:border-zinc-400"
+          >
+            <button
+              type="button"
+              aria-expanded={isOpen}
+              onClick={() => setOpen(isOpen ? null : u.id)}
+              className="flex w-full items-start justify-between gap-4 text-left"
+            >
+              <div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="rounded-full border border-zinc-200 bg-white px-3 py-1 font-mono text-[10px] font-medium text-zinc-700">
+                    {u.category}
+                  </span>
+                  <time
+                    dateTime={u.date}
+                    className="font-mono text-xs text-zinc-500"
+                  >
+                    {fmt(u.date)}
+                  </time>
+                </div>
+                <h3 className="mt-2 text-lg font-semibold text-zinc-950">
+                  {u.title}
+                </h3>
+              </div>
+              <ChevronDown
+                size={18}
+                className={`mt-1 shrink-0 text-zinc-500 transition-transform ${
+                  isOpen ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+
+            {u.description && (
+              <p
+                className={`mt-3 whitespace-pre-line text-sm leading-relaxed text-zinc-600 ${
+                  isOpen ? "" : "line-clamp-2"
+                }`}
+              >
+                {u.description}
+              </p>
+            )}
+
+            {isOpen && u.image && (
+              <img
+                src={u.image}
+                alt={u.title}
+                loading="lazy"
+                className="mt-4 max-h-72 w-full rounded-xl object-cover"
+              />
+            )}
+          </article>
+        );
+      })}
+    </div>
+  );
+};
 
 const HERO_SLIDES = [
   {
@@ -775,34 +842,7 @@ export default function Home() {
               </div>
               {updFallback && <DemoBadge />}
             </div>
-            <div className="divide-y divide-zinc-200">
-              {updates.map((u) => (
-                <div
-                  key={u.id}
-                  className="grid items-center gap-2 py-4 sm:grid-cols-[120px_1fr_auto] sm:gap-6"
-                >
-                  <time
-                    dateTime={u.date}
-                    className="font-mono text-xs text-zinc-500"
-                  >
-                    {fmt(u.date)}
-                  </time>
-                  <div>
-                    <h3 className="text-lg font-semibold text-zinc-950">
-                      {u.title}
-                    </h3>
-                    {u.description && (
-                      <p className="mt-0.5 line-clamp-1 text-xs text-zinc-500">
-                        {u.description}
-                      </p>
-                    )}
-                  </div>
-                  <span className="w-fit rounded-full border border-zinc-200 bg-zinc-100 px-3 py-1 font-mono text-[10px] font-medium text-zinc-700">
-                    {u.category}
-                  </span>
-                </div>
-              ))}
-            </div>
+            <UpdatesFeed items={updates} />
           </div>
         </div>
       </section>
