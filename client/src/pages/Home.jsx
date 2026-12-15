@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import {
   Building2,
@@ -356,7 +357,7 @@ export default function Home() {
       } catch {
         /* ignore storage errors */
       }
-    }, 1200);
+    }, 1000);
     return () => clearTimeout(timer);
   }, [updates, updFallback]);
 
@@ -764,173 +765,185 @@ export default function Home() {
         </div>
       </section>
 
-      {detail && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={detail.title}
-          className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-zinc-950/75 p-4"
-          onClick={() => setDetail(null)}
-        >
+      {detail &&
+        createPortal(
           <div
-            className="my-8 w-full max-w-xl overflow-hidden rounded-3xl bg-white shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-label={detail.title}
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-zinc-950/75 p-4 backdrop-blur-sm"
+            onClick={() => setDetail(null)}
           >
-            <div className="relative">
-              <Cover p={detail} className="h-64 w-full" />
-              <button
-                onClick={() => setDetail(null)}
-                aria-label="Close"
-                className="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full bg-zinc-950/75 text-white hover:bg-zinc-950"
-              >
-                <X size={18} />
-              </button>
-            </div>
-            <div className="p-7">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="eyebrow">{detail.category}</span>
-                {detail.demo && <DemoBadge />}
-              </div>
-              <h3 className="mt-2 text-3xl font-semibold text-zinc-950">
-                {detail.title}
-              </h3>
-              {detail.location && (
-                <p className="mt-1 flex items-center gap-1.5 text-xs text-zinc-500">
-                  <MapPin size={13} /> {detail.location}
-                </p>
-              )}
-              <p className="mt-4 text-sm leading-relaxed text-zinc-600">
-                {detail.desc}
-              </p>
-              {detail.technologiesOrServices?.length > 0 && (
-                <div className="mt-5 flex flex-wrap gap-2">
-                  {detail.technologiesOrServices.map((t) => (
-                    <span
-                      key={t}
-                      className="rounded-full border border-zinc-200 bg-zinc-100 px-3 py-1 text-xs font-medium text-zinc-800"
-                    >
-                      {t}
-                    </span>
-                  ))}
-                </div>
-              )}
-              <div className="mt-6 flex justify-end">
-                <button className="btn-navy" onClick={() => setDetail(null)}>
-                  Close
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ANNOUNCEMENT / PROMO POP-UP MODAL */}
-      {updateDetail && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={updateDetail.title}
-          className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-zinc-950/80 p-4 backdrop-blur-sm"
-          onClick={() => setUpdateDetail(null)}
-        >
-          <div
-            className="fade-up my-8 w-full max-w-lg overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {updateDetail.image && (
-              <div className="relative bg-zinc-950">
-                <img
-                  src={updateDetail.image}
-                  alt={updateDetail.title}
-                  className="max-h-[22rem] w-full object-contain"
-                />
+            <div
+              className="flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="relative shrink-0">
+                <Cover p={detail} className="h-60 w-full" />
                 <button
-                  type="button"
-                  onClick={() => setUpdateDetail(null)}
+                  onClick={() => setDetail(null)}
                   aria-label="Close"
-                  className="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full bg-zinc-950/80 text-white ring-1 ring-white/20 hover:bg-zinc-950"
+                  className="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full bg-zinc-950/75 text-white hover:bg-zinc-950"
                 >
                   <X size={18} />
                 </button>
               </div>
-            )}
-            <div className="p-7">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="overflow-y-auto p-7">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="eyebrow">{updateDetail.category}</span>
-                  <time
-                    dateTime={updateDetail.date}
-                    className="font-mono text-xs text-zinc-500"
-                  >
-                    · {fmt(updateDetail.date)}
-                  </time>
-                  {!updateDetail.demo && isRecent(updateDetail.date) && (
-                    <span className="rounded-full bg-zinc-950 px-2.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-white">
-                      New
-                    </span>
-                  )}
+                  <span className="eyebrow">{detail.category}</span>
+                  {detail.demo && <DemoBadge />}
                 </div>
-                {!updateDetail.image && (
+                <h3 className="mt-2 text-3xl font-semibold text-zinc-950">
+                  {detail.title}
+                </h3>
+                {detail.location && (
+                  <p className="mt-1 flex items-center gap-1.5 text-xs text-zinc-500">
+                    <MapPin size={13} /> {detail.location}
+                  </p>
+                )}
+                <p className="mt-4 text-sm leading-relaxed text-zinc-600">
+                  {detail.desc}
+                </p>
+                {detail.technologiesOrServices?.length > 0 && (
+                  <div className="mt-5 flex flex-wrap gap-2">
+                    {detail.technologiesOrServices.map((t) => (
+                      <span
+                        key={t}
+                        className="rounded-full border border-zinc-200 bg-zinc-100 px-3 py-1 text-xs font-medium text-zinc-800"
+                      >
+                        {t}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                <div className="mt-6 flex justify-end">
+                  <button className="btn-navy" onClick={() => setDetail(null)}>
+                    Close
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
+
+      {/* ANNOUNCEMENT / PROMO POP-UP MODAL (Portaled to body so it always centers in viewport) */}
+      {updateDetail &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={updateDetail.title}
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-zinc-950/75 p-4 backdrop-blur-sm"
+            onClick={() => setUpdateDetail(null)}
+          >
+            <div
+              className="fade-up flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {updateDetail.image && (
+                <div className="relative shrink-0 bg-zinc-950">
+                  <img
+                    src={updateDetail.image}
+                    alt={updateDetail.title}
+                    className="max-h-64 w-full object-contain"
+                  />
+                  <span className="absolute left-3.5 top-3.5 rounded-full bg-white/95 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-950 shadow">
+                    {updateDetail.category}
+                  </span>
                   <button
                     type="button"
                     onClick={() => setUpdateDetail(null)}
                     aria-label="Close"
-                    className="grid h-8 w-8 place-items-center rounded-full bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
+                    className="absolute right-3.5 top-3.5 grid h-8 w-8 place-items-center rounded-full bg-zinc-950/80 text-white ring-1 ring-white/25 transition hover:bg-zinc-950"
                   >
                     <X size={16} />
                   </button>
-                )}
-              </div>
-
-              <h3 className="mt-2.5 text-2xl font-semibold text-zinc-950">
-                {updateDetail.title}
-              </h3>
-
-              {updateDetail.description && (
-                <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-zinc-600">
-                  {updateDetail.description}
-                </p>
+                </div>
               )}
 
-              <div className="mt-6 flex items-center justify-between gap-3">
-                {updates.length > 1 ? (
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      aria-label="Previous announcement"
-                      onClick={() => stepUpdate(-1)}
-                      className="grid h-9 w-9 place-items-center rounded-full border border-zinc-300 text-zinc-800 hover:border-zinc-950"
+              <div className="flex flex-1 flex-col overflow-y-auto p-6">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {!updateDetail.image && (
+                      <span className="eyebrow">{updateDetail.category}</span>
+                    )}
+                    <time
+                      dateTime={updateDetail.date}
+                      className="font-mono text-[11px] text-zinc-500"
                     >
-                      <ChevronLeft size={16} />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label="Next announcement"
-                      onClick={() => stepUpdate(1)}
-                      className="grid h-9 w-9 place-items-center rounded-full border border-zinc-300 text-zinc-800 hover:border-zinc-950"
-                    >
-                      <ChevronRight size={16} />
-                    </button>
-                    <span className="font-mono text-[11px] text-zinc-400">
-                      {updateIdx + 1} / {updates.length}
-                    </span>
+                      {fmt(updateDetail.date)}
+                    </time>
+                    {!updateDetail.demo && isRecent(updateDetail.date) && (
+                      <span className="rounded-full bg-zinc-950 px-2.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-white">
+                        New
+                      </span>
+                    )}
                   </div>
-                ) : (
-                  <span />
+                  {!updateDetail.image && (
+                    <button
+                      type="button"
+                      onClick={() => setUpdateDetail(null)}
+                      aria-label="Close"
+                      className="grid h-8 w-8 place-items-center rounded-full bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
+                    >
+                      <X size={16} />
+                    </button>
+                  )}
+                </div>
+
+                <h3 className="mt-2 text-2xl font-semibold leading-snug text-zinc-950">
+                  {updateDetail.title}
+                </h3>
+
+                {updateDetail.description && (
+                  <p className="mt-2.5 max-h-32 overflow-y-auto whitespace-pre-line text-sm leading-relaxed text-zinc-600">
+                    {updateDetail.description}
+                  </p>
                 )}
 
-                <button
-                  type="button"
-                  className="btn-navy"
-                  onClick={() => setUpdateDetail(null)}
-                >
-                  Close
-                </button>
+                <div className="mt-5 flex items-center justify-between gap-3 border-t border-zinc-100 pt-4">
+                  {updates.length > 1 ? (
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        aria-label="Previous announcement"
+                        onClick={() => stepUpdate(-1)}
+                        className="grid h-8 w-8 place-items-center rounded-full border border-zinc-300 text-zinc-800 hover:border-zinc-950"
+                      >
+                        <ChevronLeft size={15} />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Next announcement"
+                        onClick={() => stepUpdate(1)}
+                        className="grid h-8 w-8 place-items-center rounded-full border border-zinc-300 text-zinc-800 hover:border-zinc-950"
+                      >
+                        <ChevronRight size={15} />
+                      </button>
+                      <span className="font-mono text-[11px] text-zinc-400">
+                        {updateIdx + 1} / {updates.length}
+                      </span>
+                    </div>
+                  ) : (
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+                      Novacrest Notice
+                    </span>
+                  )}
+
+                  <button
+                    type="button"
+                    className="btn-navy !px-5 !py-2 text-xs"
+                    onClick={() => setUpdateDetail(null)}
+                  >
+                    Dismiss
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
 
       {/* 7. WHY CHOOSE NOVACREST (Clean 3x2 Bento Grid) */}
       <section className="section bg-white">
