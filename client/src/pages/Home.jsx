@@ -231,7 +231,12 @@ export default function Home() {
     [],
     staticProjects.map((p) => ({ ...p, demo: true })),
   );
-  const { data: updates, isFallback: updFallback } = useApi(
+  const {
+    data: updates,
+    isFallback: updFallback,
+    error: updError,
+    loading: updLoading,
+  } = useApi(
     getUpdates,
     [],
     staticUpdates.map((u) => ({ ...u, demo: true })),
@@ -842,6 +847,17 @@ export default function Home() {
               </div>
               {updFallback && <DemoBadge />}
             </div>
+            {/* TEMPORARY DEBUG: remove once updates load correctly */}
+            {updFallback && (
+              <p className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-800">
+                Debug:{" "}
+                {updLoading
+                  ? "request in progress..."
+                  : updError
+                    ? `request failed: ${updError}`
+                    : "API replied OK but returned 0 published updates"}
+              </p>
+            )}
             <UpdatesFeed items={updates} />
           </div>
         </div>
