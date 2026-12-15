@@ -85,11 +85,61 @@ const isRecent = (d, days = 14) => {
   return Number.isFinite(age) && age >= 0 && age <= days * 864e5;
 };
 
-// Latest updates: newest first, scrolls inside a fixed-height panel with image thumbnails and inspect modal.
-function UpdatesFeed({ updates, demo }) {
-  const [selected, setSelected] = useState(null);
-  const scrollable = updates.length > 3;
+// Top horizontal scrolling news/updates ticker (works smoothly even with 1 update)
+function UpdatesTicker({ updates, onSelect }) {
+  if (!updates?.length) return null;
+  const repeatCount = Math.max(1, Math.ceil(6 / updates.length));
+  const base = Array.from({ length: repeatCount }, () => updates).flat();
+  const track = [...base, ...base];
 
+  return (
+    <div
+      aria-label="Latest updates ticker"
+      className="relative z-20 border-y border-white/15 bg-zinc-950/75 backdrop-blur-md"
+    >
+      <div className="container-x flex items-center gap-4 py-2.5">
+        <span className="inline-flex shrink-0 items-center gap-2 rounded-full bg-white px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-950">
+          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
+          Updates
+        </span>
+
+        <div className="min-w-0 flex-1 overflow-hidden">
+          <div className="marquee flex w-max items-center gap-8 hover:[animation-play-state:paused]">
+            {track.map((u, idx) => (
+              <button
+                key={`${u.id}-${idx}`}
+                type="button"
+                onClick={() => onSelect(u)}
+                className="group inline-flex shrink-0 items-center gap-2.5 text-left text-xs text-zinc-200 transition hover:text-white"
+              >
+                {u.image && (
+                  <img
+                    src={u.image}
+                    alt={u.title}
+                    className="h-7 w-7 shrink-0 rounded-md border border-white/20 object-cover"
+                  />
+                )}
+                <span className="rounded-full border border-white/20 bg-white/10 px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider text-zinc-200">
+                  {u.category}
+                </span>
+                <span className="font-medium text-white group-hover:underline">
+                  {u.title}
+                </span>
+                <span className="font-mono text-[10px] text-zinc-400">
+                  · {fmt(u.date)}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Latest updates: newest first, scrolls inside a fixed-height panel so any number of updates fits.
+function UpdatesFeed({ updates, demo, onSelect }) {
+  const scrollable = updates.length > 2;
   return (
     <div className="rounded-3xl border border-zinc-200 bg-white p-8 shadow-sm lg:col-span-7">
       <div className="mb-6 flex items-center justify-between gap-4">
@@ -113,13 +163,13 @@ function UpdatesFeed({ updates, demo }) {
           tabIndex={0}
           role="region"
           aria-label="Latest updates, scrollable list"
-          className="thin-scroll max-h-[28rem] divide-y divide-zinc-200 overflow-y-auto overscroll-contain rounded-xl pr-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950/20"
+          className="thin-scroll max-h-[18rem] divide-y divide-zinc-200 overflow-y-auto overscroll-contain rounded-xl pr-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950/20"
         >
           {updates.map((u) => (
             <button
               key={u.id}
               type="button"
-              onClick={() => setSelected(u)}
+              onClick={() => onSelect(u)}
               className="group flex w-full items-start gap-4 py-4 text-left transition hover:bg-zinc-50/80 sm:items-center"
             >
               {u.image && (
@@ -175,79 +225,6 @@ function UpdatesFeed({ updates, demo }) {
         <p className="mt-3 text-center text-[11px] text-zinc-400">
           Scroll for more updates
         </p>
-      )}
-
-      {selected && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={selected.title}
-          className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-zinc-950/75 p-4"
-          onClick={() => setSelected(null)}
-        >
-          <div
-            className="my-8 w-full max-w-lg overflow-hidden rounded-3xl bg-white shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {selected.image && (
-              <div className="relative bg-zinc-100">
-                <img
-                  src={selected.image}
-                  alt={selected.title}
-                  className="max-h-72 w-full object-cover"
-                />
-                <button
-                  type="button"
-                  onClick={() => setSelected(null)}
-                  aria-label="Close"
-                  className="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full bg-zinc-950/75 text-white hover:bg-zinc-950"
-                >
-                  <X size={18} />
-                </button>
-              </div>
-            )}
-            <div className="p-7">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="eyebrow">{selected.category}</span>
-                  <time
-                    dateTime={selected.date}
-                    className="font-mono text-xs text-zinc-500"
-                  >
-                    · {fmt(selected.date)}
-                  </time>
-                </div>
-                {!selected.image && (
-                  <button
-                    type="button"
-                    onClick={() => setSelected(null)}
-                    aria-label="Close"
-                    className="grid h-8 w-8 place-items-center rounded-full bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
-                  >
-                    <X size={16} />
-                  </button>
-                )}
-              </div>
-              <h3 className="mt-2 text-2xl font-semibold text-zinc-950">
-                {selected.title}
-              </h3>
-              {selected.description && (
-                <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-zinc-600">
-                  {selected.description}
-                </p>
-              )}
-              <div className="mt-6 flex justify-end">
-                <button
-                  type="button"
-                  className="btn-navy"
-                  onClick={() => setSelected(null)}
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
       )}
     </div>
   );
@@ -355,6 +332,7 @@ export default function Home() {
   const [slide, setSlide] = useState(0);
   const [cat, setCat] = useState("All");
   const [detail, setDetail] = useState(null);
+  const [updateDetail, setUpdateDetail] = useState(null);
   const [ai, setAi] = useState(0);
 
   useEffect(() => {
@@ -371,7 +349,7 @@ export default function Home() {
   return (
     <>
       {/* 1. FULL-BLEED LUXURY HERO CAROUSEL */}
-      <section className="relative isolate flex min-h-[640px] flex-col justify-between overflow-hidden bg-zinc-950 pt-28 text-white lg:min-h-[90vh]">
+      <section className="relative isolate flex min-h-[640px] flex-col justify-between overflow-hidden bg-zinc-950 pt-[70px] text-white lg:min-h-[90vh]">
         {HERO_SLIDES.map((s, idx) => (
           <div
             key={s.kind}
@@ -383,6 +361,9 @@ export default function Home() {
           </div>
         ))}
         <div className="absolute inset-0 -z-10 bg-gradient-to-t from-zinc-950 via-zinc-950/60 to-zinc-950/45" />
+
+        {/* TOP UPDATES TICKER */}
+        <UpdatesTicker updates={updates} onSelect={setUpdateDetail} />
 
         <div className="container-x my-auto py-12">
           <div className="max-w-3xl">
@@ -816,6 +797,79 @@ export default function Home() {
         </div>
       )}
 
+      {updateDetail && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={updateDetail.title}
+          className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-zinc-950/75 p-4"
+          onClick={() => setUpdateDetail(null)}
+        >
+          <div
+            className="my-8 w-full max-w-lg overflow-hidden rounded-3xl bg-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {updateDetail.image && (
+              <div className="relative bg-zinc-100">
+                <img
+                  src={updateDetail.image}
+                  alt={updateDetail.title}
+                  className="max-h-72 w-full object-cover"
+                />
+                <button
+                  type="button"
+                  onClick={() => setUpdateDetail(null)}
+                  aria-label="Close"
+                  className="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full bg-zinc-950/75 text-white hover:bg-zinc-950"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+            )}
+            <div className="p-7">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="eyebrow">{updateDetail.category}</span>
+                  <time
+                    dateTime={updateDetail.date}
+                    className="font-mono text-xs text-zinc-500"
+                  >
+                    · {fmt(updateDetail.date)}
+                  </time>
+                </div>
+                {!updateDetail.image && (
+                  <button
+                    type="button"
+                    onClick={() => setUpdateDetail(null)}
+                    aria-label="Close"
+                    className="grid h-8 w-8 place-items-center rounded-full bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
+                  >
+                    <X size={16} />
+                  </button>
+                )}
+              </div>
+              <h3 className="mt-2 text-2xl font-semibold text-zinc-950">
+                {updateDetail.title}
+              </h3>
+              {updateDetail.description && (
+                <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-zinc-600">
+                  {updateDetail.description}
+                </p>
+              )}
+              <div className="mt-6 flex justify-end">
+                <button
+                  type="button"
+                  className="btn-navy"
+                  onClick={() => setUpdateDetail(null)}
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* 7. WHY CHOOSE NOVACREST (Clean 3x2 Bento Grid) */}
       <section className="section bg-white">
         <div className="container-x">
@@ -938,7 +992,11 @@ export default function Home() {
             </LinkButton>
           </div>
 
-          <UpdatesFeed updates={updates} demo={updFallback} />
+          <UpdatesFeed
+            updates={updates}
+            demo={updFallback}
+            onSelect={setUpdateDetail}
+          />
         </div>
       </section>
 
