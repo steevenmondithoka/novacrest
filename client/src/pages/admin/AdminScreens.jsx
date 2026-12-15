@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   Loader2,
@@ -26,20 +26,8 @@ import {
   BarChart2,
   TrendingUp,
 } from "lucide-react";
-import {
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  Tooltip,
-  CartesianGrid,
-} from "recharts";
 import { API_URL, errorMessage, toFormData, fileUrl } from "../../services/api";
 import {
-  getDashboard,
   adminList,
   adminSave,
   adminDelete,
@@ -303,103 +291,40 @@ const KPI_META = {
   },
 };
 
-const Chart = ({ title, data, x, fill = "#18181b", type = "bar" }) => (
-  <Panel>
-    <div className="mb-4 flex items-center justify-between">
-      <h3 className="text-xl font-semibold text-zinc-950">{title}</h3>
-      <span className="font-mono text-[10px] uppercase tracking-widest text-zinc-400">
-        12-Month Trend
-      </span>
-    </div>
-    <div className="h-64">
-      <ResponsiveContainer>
-        {type === "area" ? (
-          <AreaChart data={data}>
-            <CartesianGrid
-              strokeDasharray="3 3"
-              vertical={false}
-              stroke="#e4e4e7"
-            />
-            <XAxis
-              dataKey={x}
-              fontSize={11}
-              tickLine={false}
-              axisLine={false}
-            />
-            <YAxis
-              allowDecimals={false}
-              fontSize={11}
-              tickLine={false}
-              axisLine={false}
-            />
-            <Tooltip
-              contentStyle={{
-                borderRadius: "12px",
-                border: "1px solid #e4e4e7",
-                fontSize: "12px",
-              }}
-            />
-            <Area
-              type="monotone"
-              dataKey="count"
-              stroke={fill}
-              strokeWidth={2.5}
-              fill={fill}
-              fillOpacity={0.12}
-            />
-          </AreaChart>
-        ) : (
-          <BarChart data={data}>
-            <CartesianGrid
-              strokeDasharray="3 3"
-              vertical={false}
-              stroke="#e4e4e7"
-            />
-            <XAxis
-              dataKey={x}
-              fontSize={11}
-              tickLine={false}
-              axisLine={false}
-              interval={0}
-              angle={x === "opportunity" ? -18 : 0}
-              height={x === "opportunity" ? 60 : 30}
-            />
-            <YAxis
-              allowDecimals={false}
-              fontSize={11}
-              tickLine={false}
-              axisLine={false}
-            />
-            <Tooltip
-              cursor={{ fill: "rgba(24,24,27,0.04)" }}
-              contentStyle={{
-                borderRadius: "12px",
-                border: "1px solid #e4e4e7",
-                fontSize: "12px",
-              }}
-            />
-            <Bar dataKey="count" fill={fill} radius={[8, 8, 0, 0]} />
-          </BarChart>
-        )}
-      </ResponsiveContainer>
-    </div>
-  </Panel>
+const ChartImpl = lazy(() => import("./AdminCharts"));
+// recharts (~100 KB gzipped) is only downloaded when a chart is first drawn.
+const Chart = (props) => (
+  <Suspense
+    fallback={
+      <Panel>
+        <div className="grid h-64 place-items-center">
+          <Loader2 className="animate-spin text-zinc-400" size={22} />
+        </div>
+      </Panel>
+    }
+  >
+    <ChartImpl {...props} />
+  </Suspense>
 );
 
-export function Overview({ onNavigate }) {
+export function Overview({ onNavigate, dash, reloadDash }) {
   const [chartType, setChartType] = useState("bar");
-  const { data, loading, error, reload } = useLoad(getDashboard, []);
-  const { data: recentEnq } = useLoad(
-    () => adminList("enquiries", { limit: 4 }),
-    [],
-  );
-  const { data: recentApp } = useLoad(
-    () => adminList("applications", { limit: 4 }),
-    [],
-  );
+  // Stale-while-revalidate: show what Admin already fetched, refresh quietly
+  // (skipped when the data is fresher than 15 s, so first open = one request).
+  useEffect(() => {
+    reloadDash?.(15000);
+  }, []); // eslint-disable-line
 
-  if (loading) return <Busy />;
-  if (error) return <Err msg={error} retry={reload} />;
+  const data = dash?.data;
+  if (!data) {
+    return dash?.error ? (
+      <Err msg={dash.error} retry={() => reloadDash?.(0)} />
+    ) : (
+      <Busy />
+    );
+  }
+  const recentEnq = { items: data.recentEnquiries || [] };
+  const recentApp = { items: data.recentApplications || [] };
 
   return (
     <div className="space-y-6">
@@ -565,10 +490,19 @@ export function Overview({ onNavigate }) {
   );
 }
 
-export function Reports() {
-  const { data, loading, error, reload } = useLoad(getDashboard, []);
-  if (loading) return <Busy />;
-  if (error) return <Err msg={error} retry={reload} />;
+export function Reports({ dash, reloadDash }) {
+  useEffect(() => {
+    reloadDash?.(15000);
+  }, []); // eslint-disable-line
+
+  const data = dash?.data;
+  if (!data) {
+    return dash?.error ? (
+      <Err msg={dash.error} retry={() => reloadDash?.(0)} />
+    ) : (
+      <Busy />
+    );
+  }
 
   const link = (label, path, f) => (
     <a
@@ -712,6 +646,7 @@ function InboxScreen({
   detail,
   admin,
   exportPath,
+  onChanged,
 }) {
   const [p, setP] = useState({ page: 1, search: "", status: "" });
   const [open, setOpen] = useState(null);
@@ -728,6 +663,7 @@ function InboxScreen({
     try {
       await fn();
       reload();
+      onChanged?.(); // refresh sidebar badges + KPI cache
     } catch (e) {
       setMsg(errorMessage(e));
     }
@@ -1027,9 +963,10 @@ function InboxScreen({
   );
 }
 
-export const Enquiries = ({ admin }) => (
+export const Enquiries = ({ admin, onChanged }) => (
   <InboxScreen
     admin={admin}
+    onChanged={onChanged}
     resource="enquiries"
     statuses={ENQ}
     quickFilters={["New", "Contacted", "In Progress", "Completed"]}
@@ -1053,9 +990,10 @@ export const Enquiries = ({ admin }) => (
   />
 );
 
-export const Applications = ({ admin }) => (
+export const Applications = ({ admin, onChanged }) => (
   <InboxScreen
     admin={admin}
+    onChanged={onChanged}
     resource="applications"
     statuses={APP}
     quickFilters={["Received", "Shortlisted", "Interview", "Selected"]}

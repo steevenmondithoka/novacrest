@@ -1,4 +1,11 @@
-import { useEffect, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { Link } from "react-router-dom";
 import {
   LayoutDashboard,
@@ -24,19 +31,30 @@ import { getMe, login, logout } from "../../services/authService";
 import { getDashboard } from "../../services/dashboardService";
 import { errorMessage } from "../../services/api";
 import Scene from "../../components/common/Scene";
-import * as S from "./AdminScreens";
+
+// Every screen lives in one lazily-loaded chunk (AdminScreens). It is requested
+// as soon as Admin mounts, in parallel with the session check, so the first
+// screen is ready by the time /auth/me returns.
+const loadScreens = () => import("./AdminScreens");
+const lz = (name) =>
+  lazy(() => loadScreens().then((m) => ({ default: m[name] })));
 
 const SCREENS = [
-  ["Overview", "Dashboard Overview", LayoutDashboard, S.Overview],
-  ["Enquiries", "Architectural Enquiries", Inbox, S.Enquiries],
-  ["Applications", "Career Applications", Users, S.Applications],
-  ["Opportunities", "Opportunities Management", Briefcase, S.Opportunities],
-  ["Services", "Services Management", Layers, S.ServicesAdmin],
-  ["Portfolio", "Portfolio Management", Image, S.Projects],
-  ["Site Content", "Website Content Management", FileText, S.WebsiteContent],
-  ["Updates", "Latest Updates Management", Megaphone, S.Updates],
-  ["Reports", "Reports & Analytics", BarChart3, S.Reports],
-  ["Settings", "Admin Settings", Settings, S.AdminSettings],
+  ["Overview", "Dashboard Overview", LayoutDashboard, lz("Overview")],
+  ["Enquiries", "Architectural Enquiries", Inbox, lz("Enquiries")],
+  ["Applications", "Career Applications", Users, lz("Applications")],
+  ["Opportunities", "Opportunities Management", Briefcase, lz("Opportunities")],
+  ["Services", "Services Management", Layers, lz("ServicesAdmin")],
+  ["Portfolio", "Portfolio Management", Image, lz("Projects")],
+  [
+    "Site Content",
+    "Website Content Management",
+    FileText,
+    lz("WebsiteContent"),
+  ],
+  ["Updates", "Latest Updates Management", Megaphone, lz("Updates")],
+  ["Reports", "Reports & Analytics", BarChart3, lz("Reports")],
+  ["Settings", "Admin Settings", Settings, lz("AdminSettings")],
 ];
 
 const AdminLogo = ({ light }) => (
@@ -199,7 +217,22 @@ export default function Admin() {
   const [admin, setAdmin] = useState(undefined);
   const [i, setI] = useState(0);
   const [navOpen, setNavOpen] = useState(false);
-  const [badges, setBadges] = useState({ Enquiries: 0, Applications: 0 });
+  const [dash, setDash] = useState({ data: null, error: "", loading: true });
+  const dashAt = useRef(0);
+
+  // One shared dashboard request for badges, Overview and Reports.
+  // maxAge (ms): skip the request when data is newer than that.
+  const loadDash = useCallback((maxAge = 0) => {
+    if (maxAge && Date.now() - dashAt.current < maxAge) return;
+    dashAt.current = Date.now();
+    setDash((d) => ({ ...d, loading: true, error: "" }));
+    getDashboard()
+      .then((data) => setDash({ data, error: "", loading: false }))
+      .catch((e) => {
+        dashAt.current = 0;
+        setDash((d) => ({ ...d, error: errorMessage(e), loading: false }));
+      });
+  }, []);
 
   useEffect(() => {
     document.title = "Admin Console | Novacrest";
@@ -207,23 +240,20 @@ export default function Admin() {
     m.name = "robots";
     m.content = "noindex,nofollow";
     document.head.append(m);
+
+    // Fire everything at once instead of one-after-another:
+    loadScreens(); // preload screens chunk
+    loadDash(); // dashboard data (ignored if the session turns out invalid)
     getMe()
       .then((d) => setAdmin(d.admin))
       .catch(() => setAdmin(null));
     return () => m.remove();
-  }, []);
+  }, [loadDash]);
 
-  useEffect(() => {
-    if (!admin) return;
-    getDashboard()
-      .then((d) =>
-        setBadges({
-          Enquiries: d?.stats?.newEnquiries || 0,
-          Applications: d?.stats?.newApplications || 0,
-        }),
-      )
-      .catch(() => {});
-  }, [admin, i]);
+  const badges = {
+    Enquiries: dash.data?.stats?.newEnquiries || 0,
+    Applications: dash.data?.stats?.newApplications || 0,
+  };
 
   if (admin === undefined) {
     return (
@@ -238,7 +268,15 @@ export default function Admin() {
     );
   }
 
-  if (!admin) return <Login onDone={setAdmin} />;
+  if (!admin)
+    return (
+      <Login
+        onDone={(a) => {
+          setAdmin(a);
+          loadDash();
+        }}
+      />
+    );
 
   const [shortTitle, title, , Screen] = SCREENS[i];
   const todayLabel = new Date().toLocaleDateString("en-IN", {
@@ -392,7 +430,21 @@ export default function Admin() {
 
         <main className="flex-1 p-5 sm:p-8">
           <div key={i} className="mx-auto max-w-7xl">
-            <Screen admin={admin} onNavigate={setI} />
+            <Suspense
+              fallback={
+                <div className="grid place-items-center py-20">
+                  <Loader2 className="animate-spin text-zinc-900" size={26} />
+                </div>
+              }
+            >
+              <Screen
+                admin={admin}
+                onNavigate={setI}
+                dash={dash}
+                reloadDash={loadDash}
+                onChanged={() => loadDash()}
+              />
+            </Suspense>
           </div>
         </main>
       </div>

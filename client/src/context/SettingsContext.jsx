@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { SITE } from "../config/site";
 import { getSiteSettings } from "../services/contentService";
 
@@ -7,8 +8,11 @@ export const useSettings = () => useContext(Ctx);
 
 export function SettingsProvider({ children }) {
   const [site, setSite] = useState(SITE);
+  const { pathname } = useLocation();
+  const isAdmin = pathname.startsWith("/admin");
 
   useEffect(() => {
+    if (isAdmin) return; // the console never uses public site settings
     getSiteSettings()
       .then((s) => {
         const ed = s.edtech || {};
@@ -48,7 +52,7 @@ export function SettingsProvider({ children }) {
         });
       })
       .catch(() => {});
-  }, []);
+  }, [isAdmin]);
 
   return <Ctx.Provider value={site}>{children}</Ctx.Provider>;
 }
