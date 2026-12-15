@@ -85,7 +85,7 @@ const isRecent = (d, days = 14) => {
   return Number.isFinite(age) && age >= 0 && age <= days * 864e5;
 };
 
-// Top horizontal scrolling news/updates ticker (works smoothly even with 1 update)
+// Top horizontal scrolling news/updates ticker (clean text-only, opens pop-up on click)
 function UpdatesTicker({ updates, onSelect }) {
   if (!updates?.length) return null;
   const repeatCount = Math.max(1, Math.ceil(6 / updates.length));
@@ -95,7 +95,7 @@ function UpdatesTicker({ updates, onSelect }) {
   return (
     <div
       aria-label="Latest updates ticker"
-      className="relative z-20 border-y border-white/15 bg-zinc-950/75 backdrop-blur-md"
+      className="relative z-20 border-y border-white/15 bg-zinc-950/80 backdrop-blur-md"
     >
       <div className="container-x flex items-center gap-4 py-2.5">
         <span className="inline-flex shrink-0 items-center gap-2 rounded-full bg-white px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-950">
@@ -104,7 +104,7 @@ function UpdatesTicker({ updates, onSelect }) {
         </span>
 
         <div className="min-w-0 flex-1 overflow-hidden">
-          <div className="marquee flex w-max items-center gap-8 hover:[animation-play-state:paused]">
+          <div className="marquee flex w-max items-center gap-10 hover:[animation-play-state:paused]">
             {track.map((u, idx) => (
               <button
                 key={`${u.id}-${idx}`}
@@ -112,14 +112,7 @@ function UpdatesTicker({ updates, onSelect }) {
                 onClick={() => onSelect(u)}
                 className="group inline-flex shrink-0 items-center gap-2.5 text-left text-xs text-zinc-200 transition hover:text-white"
               >
-                {u.image && (
-                  <img
-                    src={u.image}
-                    alt={u.title}
-                    className="h-7 w-7 shrink-0 rounded-md border border-white/20 object-cover"
-                  />
-                )}
-                <span className="rounded-full border border-white/20 bg-white/10 px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider text-zinc-200">
+                <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-zinc-200">
                   {u.category}
                 </span>
                 <span className="font-medium text-white group-hover:underline">
@@ -127,6 +120,9 @@ function UpdatesTicker({ updates, onSelect }) {
                 </span>
                 <span className="font-mono text-[10px] text-zinc-400">
                   · {fmt(u.date)}
+                </span>
+                <span className="ml-4 text-white/25" aria-hidden="true">
+                  /
                 </span>
               </button>
             ))}
@@ -343,8 +339,39 @@ export default function Home() {
     return () => clearInterval(id);
   }, []);
 
+  // Auto-open the latest real update as an announcement pop-up once per session
+  useEffect(() => {
+    if (updFallback || !updates?.length) return;
+    const latest = updates[0];
+    const key = `nc_popup_${latest.id}`;
+    try {
+      if (sessionStorage.getItem(key)) return;
+    } catch {
+      /* ignore storage errors */
+    }
+    const timer = setTimeout(() => {
+      setUpdateDetail(latest);
+      try {
+        sessionStorage.setItem(key, "1");
+      } catch {
+        /* ignore storage errors */
+      }
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [updates, updFallback]);
+
   const shown = projects.filter((p) => cat === "All" || p.category === cat);
   const currentHero = HERO_SLIDES[slide];
+
+  const updateIdx = updateDetail
+    ? updates.findIndex((u) => u.id === updateDetail.id)
+    : -1;
+  const stepUpdate = (dir) => {
+    if (!updates?.length || updateIdx < 0) return;
+    setUpdateDetail(
+      updates[(updateIdx + dir + updates.length) % updates.length],
+    );
+  };
 
   return (
     <>
@@ -797,30 +824,31 @@ export default function Home() {
         </div>
       )}
 
+      {/* ANNOUNCEMENT / PROMO POP-UP MODAL */}
       {updateDetail && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label={updateDetail.title}
-          className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-zinc-950/75 p-4"
+          className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-zinc-950/80 p-4 backdrop-blur-sm"
           onClick={() => setUpdateDetail(null)}
         >
           <div
-            className="my-8 w-full max-w-lg overflow-hidden rounded-3xl bg-white shadow-2xl"
+            className="fade-up my-8 w-full max-w-lg overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             {updateDetail.image && (
-              <div className="relative bg-zinc-100">
+              <div className="relative bg-zinc-950">
                 <img
                   src={updateDetail.image}
                   alt={updateDetail.title}
-                  className="max-h-72 w-full object-cover"
+                  className="max-h-[22rem] w-full object-contain"
                 />
                 <button
                   type="button"
                   onClick={() => setUpdateDetail(null)}
                   aria-label="Close"
-                  className="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full bg-zinc-950/75 text-white hover:bg-zinc-950"
+                  className="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full bg-zinc-950/80 text-white ring-1 ring-white/20 hover:bg-zinc-950"
                 >
                   <X size={18} />
                 </button>
@@ -828,7 +856,7 @@ export default function Home() {
             )}
             <div className="p-7">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="eyebrow">{updateDetail.category}</span>
                   <time
                     dateTime={updateDetail.date}
@@ -836,6 +864,11 @@ export default function Home() {
                   >
                     · {fmt(updateDetail.date)}
                   </time>
+                  {!updateDetail.demo && isRecent(updateDetail.date) && (
+                    <span className="rounded-full bg-zinc-950 px-2.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-white">
+                      New
+                    </span>
+                  )}
                 </div>
                 {!updateDetail.image && (
                   <button
@@ -848,15 +881,44 @@ export default function Home() {
                   </button>
                 )}
               </div>
-              <h3 className="mt-2 text-2xl font-semibold text-zinc-950">
+
+              <h3 className="mt-2.5 text-2xl font-semibold text-zinc-950">
                 {updateDetail.title}
               </h3>
+
               {updateDetail.description && (
                 <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-zinc-600">
                   {updateDetail.description}
                 </p>
               )}
-              <div className="mt-6 flex justify-end">
+
+              <div className="mt-6 flex items-center justify-between gap-3">
+                {updates.length > 1 ? (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      aria-label="Previous announcement"
+                      onClick={() => stepUpdate(-1)}
+                      className="grid h-9 w-9 place-items-center rounded-full border border-zinc-300 text-zinc-800 hover:border-zinc-950"
+                    >
+                      <ChevronLeft size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Next announcement"
+                      onClick={() => stepUpdate(1)}
+                      className="grid h-9 w-9 place-items-center rounded-full border border-zinc-300 text-zinc-800 hover:border-zinc-950"
+                    >
+                      <ChevronRight size={16} />
+                    </button>
+                    <span className="font-mono text-[11px] text-zinc-400">
+                      {updateIdx + 1} / {updates.length}
+                    </span>
+                  </div>
+                ) : (
+                  <span />
+                )}
+
                 <button
                   type="button"
                   className="btn-navy"
