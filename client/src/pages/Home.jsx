@@ -1,0 +1,855 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import {
+  Building2,
+  GraduationCap,
+  Briefcase,
+  Lightbulb,
+  Factory,
+  UserCheck,
+  Cpu,
+  Rocket,
+  Award,
+  Mail,
+  Phone,
+  ArrowUpRight,
+  ArrowRight,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  X,
+  MapPin,
+} from "lucide-react";
+import useSeo from "../hooks/useSeo";
+import { useSettings } from "../context/SettingsContext";
+import useApi from "../hooks/useApi";
+import useServices from "../hooks/useServices";
+import { getProjects, getUpdates } from "../services/contentService";
+import {
+  careerAreas,
+  whyChoose,
+  projects as staticProjects,
+  projectCategories,
+  updates as staticUpdates,
+} from "../data";
+import {
+  Heading,
+  LinkButton,
+  DemoBadge,
+  ExternalButton,
+  Eyebrow,
+  Carousel,
+} from "../components/common/ui";
+import Scene from "../components/common/Scene";
+import { Reveal, Count, Phone3D } from "../components/common/fx";
+import { Faq, STEPS } from "../components/common/sections";
+
+const icons = [Lightbulb, Factory, UserCheck, Cpu, Rocket, Award];
+const svcKinds = [
+  "house",
+  "interior",
+  "blueprint",
+  "facade",
+  "skyline",
+  "site",
+];
+const kindOf = {
+  "Architectural Projects": "house",
+  "Interior Design": "interior",
+  "Exterior Design": "facade",
+  "Training Initiatives": "learning",
+  "Professional Activities": "site",
+};
+
+const Cover = ({ p, className }) =>
+  p.image ? (
+    <img
+      src={p.image}
+      alt={p.title}
+      loading="lazy"
+      className={`object-cover ${className}`}
+    />
+  ) : (
+    <Scene kind={kindOf[p.category]} label={p.title} className={className} />
+  );
+
+const fmt = (d) =>
+  new Date(d).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+
+const HERO_SLIDES = [
+  {
+    kind: "house",
+    tag: "01 · Architectural Studio",
+    caption:
+      "Contemporary residential & commercial spaces crafted with precision.",
+  },
+  {
+    kind: "interior",
+    tag: "02 · Interior & Exterior",
+    caption:
+      "Refined materiality, daylight planning and bespoke spatial design.",
+  },
+  {
+    kind: "skyline",
+    tag: "03 · Engineering & Careers",
+    caption:
+      "Integrated structural engineering, EdTech learning and talent development.",
+  },
+];
+
+const VERT = [
+  {
+    I: Building2,
+    t: "Architectural Services",
+    k: "house",
+    to: "/architecture",
+    cta: "Explore Architecture",
+    d: "Planning, interior & exterior design, 3D visualization, structural engineering, Vastu and consultancy.",
+  },
+  {
+    I: GraduationCap,
+    t: "EdTech Platform",
+    k: "learning",
+    to: "/edtech",
+    cta: "Explore EdTech",
+    d: "Our digital learning ecosystem, delivered through the Classplus-powered Novacrest mobile app.",
+  },
+  {
+    I: Briefcase,
+    t: "Career Hub",
+    k: "career",
+    to: "/careers",
+    cta: "Explore Careers",
+    d: "Full-time roles, internships, GET programs, technical training, collaborations and guidance.",
+  },
+];
+
+const FAQ = [
+  [
+    "What does Novacrest Developers do?",
+    "Novacrest works across three areas: architectural services, an EdTech learning platform and a Career Hub that connects talent with opportunities.",
+  ],
+  [
+    "How do I start an architectural project?",
+    "Use the project enquiry form on the Architectural Services page. Share your requirement, location and a short description, and attach drawings or photos if you have them.",
+  ],
+  [
+    "Where can I access the learning app?",
+    "The learning platform runs as a mobile app powered by Classplus. Use the Google Play, App Store or Open Learning App buttons on the EdTech page.",
+  ],
+  [
+    "How do I apply for an opportunity?",
+    "Open the Career Hub, filter by category or location, pick an opportunity and complete the application form with your resume.",
+  ],
+  [
+    "Are the projects and openings on this site live?",
+    "Live data from our database is shown automatically; where a section has no published entries yet, demonstration entries are clearly labelled.",
+  ],
+];
+
+export default function Home() {
+  useSeo(
+    "Home",
+    "Novacrest Developers: architectural services, an EdTech learning platform and a Career Hub.",
+  );
+  const SITE = useSettings();
+  const content = SITE.content;
+  const { data: archServices } = useServices();
+  const { data: projects, isFallback: projFallback } = useApi(
+    getProjects,
+    [],
+    staticProjects.map((p) => ({ ...p, demo: true })),
+  );
+  const { data: updates, isFallback: updFallback } = useApi(
+    getUpdates,
+    [],
+    staticUpdates.map((u) => ({ ...u, demo: true })),
+  );
+
+  const why = content.whyChoose?.length
+    ? content.whyChoose.map((w) => [w.title, w.description])
+    : whyChoose;
+  const ABOUT = [
+    ["Vision", content.about.vision, "blueprint"],
+    ["Mission", content.about.mission, "skyline"],
+    ["Values", content.about.values.join(", ") + ".", "interior"],
+  ];
+
+  const [slide, setSlide] = useState(0);
+  const [cat, setCat] = useState("All");
+  const [detail, setDetail] = useState(null);
+  const [ai, setAi] = useState(0);
+
+  useEffect(() => {
+    const id = setInterval(
+      () => setSlide((s) => (s + 1) % HERO_SLIDES.length),
+      6000,
+    );
+    return () => clearInterval(id);
+  }, []);
+
+  const shown = projects.filter((p) => cat === "All" || p.category === cat);
+  const currentHero = HERO_SLIDES[slide];
+
+  return (
+    <>
+      {/* 1. FULL-BLEED LUXURY HERO CAROUSEL */}
+      <section className="relative isolate flex min-h-[640px] flex-col justify-between overflow-hidden bg-zinc-950 pt-28 text-white lg:min-h-[90vh]">
+        {HERO_SLIDES.map((s, idx) => (
+          <div
+            key={s.kind}
+            className={`absolute inset-0 -z-20 transition-opacity duration-700 ${
+              idx === slide ? "opacity-100" : "opacity-0"
+            }`}
+          >
+            <Scene kind={s.kind} label={s.tag} className="h-full w-full" />
+          </div>
+        ))}
+        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-zinc-950 via-zinc-950/60 to-zinc-950/45" />
+
+        <div className="container-x my-auto py-12">
+          <div className="max-w-3xl">
+            <span className="glass mb-6 inline-flex items-center gap-2.5 rounded-full px-4 py-1.5 font-mono text-[11px] uppercase tracking-[0.2em] text-zinc-100">
+              <span className="h-2 w-2 rounded-full bg-white" />
+              {currentHero.tag}
+            </span>
+
+            <h1 className="text-4xl font-semibold leading-[1.06] !text-white sm:text-6xl lg:text-7xl">
+              {content.hero.title}
+            </h1>
+
+            <p className="mt-5 max-w-xl text-base leading-relaxed text-zinc-200 sm:text-lg">
+              {content.hero.subtitle}
+            </p>
+
+            <div className="mt-8 flex flex-wrap gap-3">
+              <a href="#verticals" className="btn-gold">
+                Explore Our Services
+                <ArrowRight size={16} />
+              </a>
+              <LinkButton to="/contact" className="btn-ghost text-white">
+                Connect With Us
+              </LinkButton>
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom Hero Controls + Stats Bar */}
+        <div className="container-x pb-8">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+            <p className="text-xs text-zinc-300">{currentHero.caption}</p>
+            <div className="flex items-center gap-3">
+              <div className="flex gap-1.5">
+                {HERO_SLIDES.map((s, i) => (
+                  <button
+                    key={s.kind}
+                    type="button"
+                    aria-label={`Slide ${i + 1}`}
+                    onClick={() => setSlide(i)}
+                    className={`h-1.5 rounded-full transition-all ${
+                      i === slide
+                        ? "w-8 bg-white"
+                        : "w-2 bg-white/40 hover:bg-white/70"
+                    }`}
+                  />
+                ))}
+              </div>
+              <button
+                type="button"
+                aria-label="Previous hero slide"
+                onClick={() =>
+                  setSlide(
+                    (s) => (s - 1 + HERO_SLIDES.length) % HERO_SLIDES.length,
+                  )
+                }
+                className="grid h-9 w-9 place-items-center rounded-full border border-white/25 bg-zinc-950/50 text-white hover:bg-white hover:text-zinc-950"
+              >
+                <ChevronLeft size={16} />
+              </button>
+              <button
+                type="button"
+                aria-label="Next hero slide"
+                onClick={() => setSlide((s) => (s + 1) % HERO_SLIDES.length)}
+                className="grid h-9 w-9 place-items-center rounded-full border border-white/25 bg-zinc-950/50 text-white hover:bg-white hover:text-zinc-950"
+              >
+                <ChevronRight size={16} />
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4 rounded-2xl border border-white/15 bg-zinc-950/75 p-5 sm:grid-cols-4 sm:p-6">
+            {[
+              [3, "Business Verticals"],
+              [archServices.length, "Architectural Services"],
+              [careerAreas.length, "Career Pathways"],
+              [1, "Learning App"],
+            ].map(([n, l]) => (
+              <div
+                key={l}
+                className="sm:border-l sm:border-white/10 sm:pl-6 sm:first:border-0 sm:first:pl-0"
+              >
+                <p className="font-display text-3xl font-semibold text-white sm:text-4xl">
+                  <Count to={n} />
+                </p>
+                <p className="mt-1 font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+                  {l}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 2. STUDIO PHILOSOPHY SPLIT */}
+      <section className="section bg-white">
+        <div className="container-x grid items-center gap-12 lg:grid-cols-12">
+          <Reveal className="lg:col-span-6">
+            <Eyebrow className="mb-3">Our Philosophy</Eyebrow>
+            <h2 className="text-4xl font-semibold sm:text-5xl">
+              One company, three ways to build.
+            </h2>
+            <p className="mt-4 text-base leading-relaxed sm:text-lg">
+              Novacrest connects architectural innovation, technology-enabled
+              education and career development, so spaces, skills and
+              opportunities grow together.
+            </p>
+
+            <div className="mt-8 flex flex-wrap gap-2" role="tablist">
+              {ABOUT.map(([t], i) => (
+                <button
+                  key={t}
+                  role="tab"
+                  aria-selected={ai === i}
+                  onClick={() => setAi(i)}
+                  className={`rounded-full px-5 py-2 text-xs font-semibold transition ${
+                    ai === i
+                      ? "bg-zinc-950 text-white"
+                      : "border border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-zinc-400"
+                  }`}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+
+            <div
+              key={ai}
+              className="fade-up mt-6 rounded-2xl border border-zinc-200 bg-zinc-50 p-6"
+            >
+              <h3 className="text-2xl font-semibold text-zinc-950">
+                {ABOUT[ai][0]}
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-zinc-600 sm:text-base">
+                {ABOUT[ai][1]}
+              </p>
+            </div>
+
+            <Link to="/about" className="btn-navy mt-8">
+              Explore Our Story
+              <ArrowRight size={16} />
+            </Link>
+          </Reveal>
+
+          <Reveal delay={80} className="lg:col-span-6">
+            <div className="relative overflow-hidden rounded-3xl border border-zinc-200 bg-zinc-100 shadow-lg">
+              <Scene
+                kind={ABOUT[ai][2]}
+                label={ABOUT[ai][0]}
+                className="aspect-[4/3] w-full"
+              />
+              <div className="flex items-center justify-between border-t border-zinc-200 bg-white px-6 py-4">
+                <span className="font-mono text-xs uppercase tracking-widest text-zinc-500">
+                  Architecture · Education · Careers
+                </span>
+                <span className="font-mono text-xs font-semibold text-zinc-950">
+                  Est. Novacrest
+                </span>
+              </div>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* 3. THREE BUSINESS VERTICALS (Editorial 3-Column Portrait Cards) */}
+      <section id="verticals" className="section scroll-mt-16 bg-zinc-100">
+        <div className="container-x">
+          <Heading
+            eyebrow="Business Verticals"
+            title="Designed for spaces, learning & careers"
+            intro="Three specialized divisions working together under one cohesive standard."
+          />
+
+          <div className="grid gap-6 md:grid-cols-3">
+            {VERT.map((v, i) => (
+              <Reveal key={v.t} delay={i * 60}>
+                <Link
+                  to={v.to}
+                  className="group relative flex h-[440px] flex-col justify-end overflow-hidden rounded-3xl bg-zinc-900 p-7 text-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl"
+                >
+                  <Scene
+                    kind={v.k}
+                    label={v.t}
+                    className="absolute inset-0 h-full w-full transition duration-500 group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/45 to-transparent" />
+                  <div className="relative">
+                    <span className="mb-4 inline-grid h-11 w-11 place-items-center rounded-2xl bg-white text-zinc-950 shadow-md">
+                      <v.I size={20} />
+                    </span>
+                    <h3 className="text-3xl font-semibold !text-white">
+                      {v.t}
+                    </h3>
+                    <p className="mt-2.5 text-sm leading-relaxed text-zinc-200">
+                      {v.d}
+                    </p>
+                    <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-white group-hover:underline">
+                      {v.cta}
+                      <ArrowUpRight size={14} />
+                    </span>
+                  </div>
+                </Link>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 4. ARCHITECTURAL SERVICES CAROUSEL */}
+      <section className="section bg-white">
+        <div className="container-x">
+          <Heading
+            eyebrow="Architecture Studio"
+            title="Architectural services"
+            intro="Six integrated design and engineering disciplines tailored to residential and commercial briefs."
+          />
+
+          <Carousel
+            items={archServices}
+            renderItem={(s, i) => (
+              <Link
+                to={`/architecture/${s.slug}`}
+                className="arch-card group flex h-full flex-col overflow-hidden"
+              >
+                <div className="relative h-52 overflow-hidden bg-zinc-100">
+                  {s.image ? (
+                    <img
+                      src={s.image}
+                      alt={s.title}
+                      loading="lazy"
+                      className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                    />
+                  ) : (
+                    <Scene
+                      kind={svcKinds[i % svcKinds.length]}
+                      label={s.title}
+                      className="h-full w-full transition duration-500 group-hover:scale-105"
+                    />
+                  )}
+                  <span className="absolute left-4 top-4 rounded-full bg-white/95 px-3 py-1 font-mono text-[10px] font-semibold text-zinc-900 shadow-sm">
+                    0{i + 1}
+                  </span>
+                </div>
+                <div className="flex flex-1 flex-col p-6">
+                  <h3 className="text-2xl font-semibold text-zinc-950">
+                    {s.title}
+                  </h3>
+                  <p className="mt-2 flex-1 text-sm leading-relaxed text-zinc-600">
+                    {s.desc}
+                  </p>
+                  <div className="mt-4 flex flex-wrap gap-1.5">
+                    {(s.points || []).slice(0, 2).map((pt) => (
+                      <span
+                        key={pt}
+                        className="rounded-full bg-zinc-100 px-2.5 py-1 text-[11px] font-medium text-zinc-700"
+                      >
+                        {pt}
+                      </span>
+                    ))}
+                  </div>
+                  <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-950 group-hover:underline">
+                    View service <ArrowUpRight size={14} />
+                  </span>
+                </div>
+              </Link>
+            )}
+          />
+        </div>
+      </section>
+
+      {/* 5. WORKFLOW PROCESS BAND */}
+      <section className="bg-zinc-950 py-24 text-white">
+        <div className="container-x">
+          <Heading
+            eyebrow="Methodology"
+            light
+            title="How a project moves forward"
+            intro="A structured four-stage workflow from initial discovery to handover."
+          />
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {STEPS.map(({ Icon, t, d }, i) => (
+              <Reveal key={t} delay={i * 60}>
+                <div className="flex h-full flex-col rounded-2xl border border-white/10 bg-zinc-900/70 p-7">
+                  <div className="mb-6 flex items-center justify-between">
+                    <span className="grid h-11 w-11 place-items-center rounded-xl bg-white text-zinc-950">
+                      <Icon size={19} />
+                    </span>
+                    <span className="font-mono text-xs text-zinc-500">
+                      0{i + 1}
+                    </span>
+                  </div>
+                  <h3 className="text-2xl font-semibold !text-white">{t}</h3>
+                  <p className="mt-2.5 text-sm leading-relaxed text-zinc-400">
+                    {d}
+                  </p>
+                </div>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 6. PORTFOLIO CAROUSEL + FILTER */}
+      <section className="section bg-zinc-100">
+        <div className="container-x">
+          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+            <Heading
+              eyebrow="Selected Works"
+              title="Featured projects & initiatives"
+              intro={
+                projFallback
+                  ? "Sample entries shown until real portfolio items are published."
+                  : "Selected architecture, interior and training initiatives."
+              }
+            />
+          </div>
+
+          <div className="mb-8 flex flex-wrap gap-2" role="tablist">
+            {projectCategories.map((c) => (
+              <button
+                key={c}
+                role="tab"
+                aria-selected={cat === c}
+                onClick={() => setCat(c)}
+                className={`rounded-full px-4 py-2 text-xs font-semibold transition ${
+                  cat === c
+                    ? "bg-zinc-950 text-white shadow-sm"
+                    : "border border-zinc-300 bg-white text-zinc-700 hover:border-zinc-950"
+                }`}
+              >
+                {c}
+              </button>
+            ))}
+          </div>
+
+          <Carousel
+            items={shown}
+            renderItem={(p) => (
+              <button
+                type="button"
+                onClick={() => setDetail(p)}
+                className="group relative flex h-[390px] w-full flex-col justify-end overflow-hidden rounded-3xl border border-zinc-200 bg-zinc-900 p-6 text-left text-white shadow-sm transition hover:-translate-y-1 hover:shadow-xl"
+              >
+                <Cover
+                  p={p}
+                  className="absolute inset-0 h-full w-full transition duration-500 group-hover:scale-105"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/35 to-transparent" />
+                {p.demo && (
+                  <div className="absolute left-5 top-5">
+                    <DemoBadge />
+                  </div>
+                )}
+                <div className="relative">
+                  <span className="font-mono text-[10px] uppercase tracking-widest text-zinc-300">
+                    {p.category}
+                  </span>
+                  <h3 className="mt-1.5 text-2xl font-semibold !text-white">
+                    {p.title}
+                  </h3>
+                  <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-zinc-200">
+                    {p.desc}
+                  </p>
+                  <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-white group-hover:underline">
+                    Inspect Project <ArrowUpRight size={14} />
+                  </span>
+                </div>
+              </button>
+            )}
+          />
+        </div>
+      </section>
+
+      {detail && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={detail.title}
+          className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-zinc-950/75 p-4"
+          onClick={() => setDetail(null)}
+        >
+          <div
+            className="my-8 w-full max-w-xl overflow-hidden rounded-3xl bg-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="relative">
+              <Cover p={detail} className="h-64 w-full" />
+              <button
+                onClick={() => setDetail(null)}
+                aria-label="Close"
+                className="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full bg-zinc-950/75 text-white hover:bg-zinc-950"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div className="p-7">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="eyebrow">{detail.category}</span>
+                {detail.demo && <DemoBadge />}
+              </div>
+              <h3 className="mt-2 text-3xl font-semibold text-zinc-950">
+                {detail.title}
+              </h3>
+              {detail.location && (
+                <p className="mt-1 flex items-center gap-1.5 text-xs text-zinc-500">
+                  <MapPin size={13} /> {detail.location}
+                </p>
+              )}
+              <p className="mt-4 text-sm leading-relaxed text-zinc-600">
+                {detail.desc}
+              </p>
+              {detail.technologiesOrServices?.length > 0 && (
+                <div className="mt-5 flex flex-wrap gap-2">
+                  {detail.technologiesOrServices.map((t) => (
+                    <span
+                      key={t}
+                      className="rounded-full border border-zinc-200 bg-zinc-100 px-3 py-1 text-xs font-medium text-zinc-800"
+                    >
+                      {t}
+                    </span>
+                  ))}
+                </div>
+              )}
+              <div className="mt-6 flex justify-end">
+                <button className="btn-navy" onClick={() => setDetail(null)}>
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 7. WHY CHOOSE NOVACREST (Clean 3x2 Bento Grid) */}
+      <section className="section bg-white">
+        <div className="container-x">
+          <Heading
+            eyebrow="Why Novacrest"
+            title="Built on clarity, craft & execution"
+            intro="Six pillars that define how we design, teach and connect talent."
+          />
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {why.map(([t, d], i) => {
+              const I = icons[i % icons.length];
+              return (
+                <Reveal key={t} delay={i * 45}>
+                  <div className="arch-card flex h-full flex-col p-7">
+                    <div className="mb-5 flex items-center justify-between">
+                      <span className="grid h-11 w-11 place-items-center rounded-2xl bg-zinc-100 text-zinc-900">
+                        <I size={20} />
+                      </span>
+                      <span className="font-mono text-xs text-zinc-400">
+                        0{i + 1}
+                      </span>
+                    </div>
+                    <h3 className="text-2xl font-semibold text-zinc-950">
+                      {t}
+                    </h3>
+                    <p className="mt-2.5 text-sm leading-relaxed text-zinc-600">
+                      {d}
+                    </p>
+                  </div>
+                </Reveal>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* 8. EDTECH APP SHOWCASE */}
+      <section className="bg-zinc-100 px-4 py-16 sm:px-8">
+        <div className="relative mx-auto grid max-w-7xl items-center gap-12 overflow-hidden rounded-3xl bg-zinc-950 p-8 text-white shadow-xl sm:p-14 lg:grid-cols-12">
+          <Scene
+            kind="learning"
+            className="absolute inset-0 h-full w-full opacity-20"
+          />
+          <div className="relative lg:col-span-7">
+            <Eyebrow light className="mb-3">
+              EdTech Ecosystem
+            </Eyebrow>
+            <h2 className="text-4xl font-semibold !text-white sm:text-5xl">
+              Learn on your phone, on your schedule.
+            </h2>
+            <p className="mt-4 max-w-lg text-sm leading-relaxed text-zinc-300 sm:text-base">
+              The Novacrest learning app brings courses and practical training
+              into one mobile experience, powered by Classplus.
+            </p>
+            <ul className="mt-6 space-y-3 text-sm">
+              {[
+                "Curated technical & design courses",
+                "Mobile-first learning experience",
+                "Available on Android and iPhone",
+              ].map((t) => (
+                <li key={t} className="flex items-center gap-3 text-zinc-200">
+                  <span className="grid h-6 w-6 place-items-center rounded-full bg-white text-zinc-950">
+                    <Check size={13} />
+                  </span>
+                  {t}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <ExternalButton href={SITE.appLinks.playStore}>
+                Google Play
+              </ExternalButton>
+              <ExternalButton
+                href={SITE.appLinks.appStore}
+                className="btn-ghost text-white"
+              >
+                App Store
+              </ExternalButton>
+              <LinkButton to="/edtech" className="btn-ghost text-white">
+                Learn more
+              </LinkButton>
+            </div>
+          </div>
+          <div className="relative lg:col-span-5">
+            <Phone3D />
+          </div>
+        </div>
+      </section>
+
+      {/* 9. CAREER HUB & LATEST UPDATES SPLIT */}
+      <section className="section bg-zinc-100 pt-8">
+        <div className="container-x grid gap-8 lg:grid-cols-12">
+          <div className="flex flex-col justify-between rounded-3xl border border-zinc-200 bg-white p-8 shadow-sm lg:col-span-5">
+            <div>
+              <Eyebrow className="mb-3">Career Hub</Eyebrow>
+              <h2 className="text-3xl font-semibold text-zinc-950 sm:text-4xl">
+                Find your next role or program
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-zinc-600">
+                Explore openings across architecture, engineering, internships
+                and training tracks.
+              </p>
+              <div className="mt-6 flex flex-wrap gap-2">
+                {careerAreas.map((a) => (
+                  <Link
+                    key={a}
+                    to="/careers"
+                    className="rounded-full border border-zinc-200 bg-zinc-50 px-3.5 py-2 text-xs font-medium text-zinc-800 transition hover:border-zinc-950 hover:bg-white"
+                  >
+                    {a}
+                  </Link>
+                ))}
+              </div>
+            </div>
+            <LinkButton
+              to="/careers"
+              className="btn-navy mt-8 w-full sm:w-auto"
+            >
+              Open Career Hub <ArrowRight size={16} />
+            </LinkButton>
+          </div>
+
+          <div className="rounded-3xl border border-zinc-200 bg-white p-8 shadow-sm lg:col-span-7">
+            <div className="mb-6 flex items-center justify-between gap-4">
+              <div>
+                <Eyebrow className="mb-2">Journal & Notices</Eyebrow>
+                <h2 className="text-3xl font-semibold text-zinc-950">
+                  Latest updates
+                </h2>
+              </div>
+              {updFallback && <DemoBadge />}
+            </div>
+            <div className="divide-y divide-zinc-200">
+              {updates.map((u) => (
+                <div
+                  key={u.id}
+                  className="grid items-center gap-2 py-4 sm:grid-cols-[120px_1fr_auto] sm:gap-6"
+                >
+                  <time
+                    dateTime={u.date}
+                    className="font-mono text-xs text-zinc-500"
+                  >
+                    {fmt(u.date)}
+                  </time>
+                  <div>
+                    <h3 className="text-lg font-semibold text-zinc-950">
+                      {u.title}
+                    </h3>
+                    {u.description && (
+                      <p className="mt-0.5 line-clamp-1 text-xs text-zinc-500">
+                        {u.description}
+                      </p>
+                    )}
+                  </div>
+                  <span className="w-fit rounded-full border border-zinc-200 bg-zinc-100 px-3 py-1 font-mono text-[10px] font-medium text-zinc-700">
+                    {u.category}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <Faq
+        intro="Quick answers about our services, the app and applying."
+        items={FAQ}
+      />
+
+      {/* 10. CLOSING CTA BANNER */}
+      <section className="bg-white px-4 pb-16 sm:px-8">
+        <div className="relative mx-auto max-w-7xl overflow-hidden rounded-3xl bg-zinc-950 px-6 py-24 text-center text-white sm:px-14">
+          <Scene
+            kind="skyline"
+            className="absolute inset-0 h-full w-full opacity-35"
+          />
+          <div className="absolute inset-0 bg-zinc-950/65" />
+          <div className="relative">
+            <Eyebrow light className="mb-4">
+              Get Started
+            </Eyebrow>
+            <h2 className="mx-auto max-w-3xl text-4xl font-semibold !text-white sm:text-6xl">
+              {content.cta.headline}
+            </h2>
+            <p className="mt-6 flex flex-wrap justify-center gap-x-8 gap-y-3 text-sm text-zinc-200">
+              <a
+                className="flex items-center gap-2 hover:text-white"
+                href={`mailto:${SITE.email}`}
+              >
+                <Mail size={15} /> {SITE.email}
+              </a>
+              <a
+                className="flex items-center gap-2 hover:text-white"
+                href={SITE.phoneHref}
+              >
+                <Phone size={15} /> {SITE.phone}
+              </a>
+            </p>
+            <div className="mt-8 flex flex-wrap justify-center gap-3">
+              <LinkButton to="/contact">Get in Touch</LinkButton>
+              <a href="#verticals" className="btn-ghost text-white">
+                Explore Services
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}
