@@ -17,7 +17,6 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
-  ChevronDown,
   X,
   MapPin,
 } from "lucide-react";
@@ -81,71 +80,86 @@ const fmt = (d) =>
     year: "numeric",
   });
 
-const UpdatesFeed = ({ items }) => {
-  const [open, setOpen] = useState(null);
+const isRecent = (d, days = 14) => {
+  const age = Date.now() - new Date(d).getTime();
+  return Number.isFinite(age) && age >= 0 && age <= days * 864e5;
+};
+
+// Latest updates: newest first, scrolls inside a fixed-height panel so any number of updates fits.
+function UpdatesFeed({ updates, demo }) {
+  const scrollable = updates.length > 4;
   return (
-    <div className="no-scrollbar max-h-[560px] space-y-3 overflow-y-auto scroll-smooth pr-1">
-      {items.map((u) => {
-        const isOpen = open === u.id;
-        return (
-          <article
-            key={u.id}
-            className="rounded-2xl border border-zinc-200 bg-zinc-50/60 p-5 transition hover:border-zinc-400"
-          >
-            <button
-              type="button"
-              aria-expanded={isOpen}
-              onClick={() => setOpen(isOpen ? null : u.id)}
-              className="flex w-full items-start justify-between gap-4 text-left"
+    <div className="rounded-3xl border border-zinc-200 bg-white p-8 shadow-sm lg:col-span-7">
+      <div className="mb-6 flex items-center justify-between gap-4">
+        <div>
+          <Eyebrow className="mb-2">Journal & Notices</Eyebrow>
+          <h2 className="text-3xl font-semibold text-zinc-950">
+            Latest updates
+          </h2>
+        </div>
+        {demo ? (
+          <DemoBadge />
+        ) : (
+          <span className="rounded-full border border-zinc-200 bg-zinc-100 px-3 py-1 font-mono text-[10px] font-medium text-zinc-700">
+            {updates.length} {updates.length === 1 ? "update" : "updates"}
+          </span>
+        )}
+      </div>
+
+      <div className="relative">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label="Latest updates, scrollable list"
+          className="thin-scroll max-h-[26rem] divide-y divide-zinc-200 overflow-y-auto overscroll-contain rounded-xl pr-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950/20"
+        >
+          {updates.map((u) => (
+            <div
+              key={u.id}
+              className="grid items-center gap-2 py-4 sm:grid-cols-[120px_1fr_auto] sm:gap-6"
             >
-              <div>
-                <div className="flex flex-wrap items-center gap-3">
-                  <span className="rounded-full border border-zinc-200 bg-white px-3 py-1 font-mono text-[10px] font-medium text-zinc-700">
-                    {u.category}
-                  </span>
-                  <time
-                    dateTime={u.date}
-                    className="font-mono text-xs text-zinc-500"
-                  >
-                    {fmt(u.date)}
-                  </time>
-                </div>
-                <h3 className="mt-2 text-lg font-semibold text-zinc-950">
-                  {u.title}
-                </h3>
-              </div>
-              <ChevronDown
-                size={18}
-                className={`mt-1 shrink-0 text-zinc-500 transition-transform ${
-                  isOpen ? "rotate-180" : ""
-                }`}
-              />
-            </button>
-
-            {u.description && (
-              <p
-                className={`mt-3 whitespace-pre-line text-sm leading-relaxed text-zinc-600 ${
-                  isOpen ? "" : "line-clamp-2"
-                }`}
+              <time
+                dateTime={u.date}
+                className="font-mono text-xs text-zinc-500"
               >
-                {u.description}
-              </p>
-            )}
-
-            {isOpen && u.image && (
-              <img
-                src={u.image}
-                alt={u.title}
-                loading="lazy"
-                className="mt-4 max-h-72 w-full rounded-xl object-cover"
-              />
-            )}
-          </article>
-        );
-      })}
+                {fmt(u.date)}
+              </time>
+              <div>
+                <h3 className="flex flex-wrap items-center gap-2 text-lg font-semibold text-zinc-950">
+                  {u.title}
+                  {!u.demo && isRecent(u.date) && (
+                    <span className="rounded-full bg-zinc-950 px-2 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-white">
+                      New
+                    </span>
+                  )}
+                </h3>
+                {u.description && (
+                  <p className="mt-0.5 line-clamp-2 text-xs text-zinc-500">
+                    {u.description}
+                  </p>
+                )}
+              </div>
+              <span className="w-fit rounded-full border border-zinc-200 bg-zinc-100 px-3 py-1 font-mono text-[10px] font-medium text-zinc-700">
+                {u.category}
+              </span>
+            </div>
+          ))}
+        </div>
+        {scrollable && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-12 rounded-b-xl bg-gradient-to-t from-white to-transparent"
+          />
+        )}
+      </div>
+      {scrollable && (
+        <p className="mt-3 text-center text-[11px] text-zinc-400">
+          Scroll for more updates
+        </p>
+      )}
     </div>
   );
-};
+}
 
 const HERO_SLIDES = [
   {
@@ -231,12 +245,7 @@ export default function Home() {
     [],
     staticProjects.map((p) => ({ ...p, demo: true })),
   );
-  const {
-    data: updates,
-    isFallback: updFallback,
-    error: updError,
-    loading: updLoading,
-  } = useApi(
+  const { data: updates, isFallback: updFallback } = useApi(
     getUpdates,
     [],
     staticUpdates.map((u) => ({ ...u, demo: true })),
@@ -837,29 +846,7 @@ export default function Home() {
             </LinkButton>
           </div>
 
-          <div className="rounded-3xl border border-zinc-200 bg-white p-8 shadow-sm lg:col-span-7">
-            <div className="mb-6 flex items-center justify-between gap-4">
-              <div>
-                <Eyebrow className="mb-2">Journal & Notices</Eyebrow>
-                <h2 className="text-3xl font-semibold text-zinc-950">
-                  Latest updates
-                </h2>
-              </div>
-              {updFallback && <DemoBadge />}
-            </div>
-            {/* TEMPORARY DEBUG: remove once updates load correctly */}
-            {updFallback && (
-              <p className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-800">
-                Debug:{" "}
-                {updLoading
-                  ? "request in progress..."
-                  : updError
-                    ? `request failed: ${updError}`
-                    : "API replied OK but returned 0 published updates"}
-              </p>
-            )}
-            <UpdatesFeed items={updates} />
-          </div>
+          <UpdatesFeed updates={updates} demo={updFallback} />
         </div>
       </section>
 

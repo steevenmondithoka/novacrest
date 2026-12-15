@@ -31,7 +31,7 @@ export const getUpdates = () =>
       d.items.map((u) => ({
         ...u,
         id: u._id,
-        date: u.publishedAt,
+        date: u.publishedAt || u.createdAt,
         image: fileUrl(u.image),
       })),
     );

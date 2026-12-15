@@ -79,6 +79,25 @@ const PROJ = [
 ];
 const UPD = ["Career", "Internship", "Architecture", "Training", "Company"];
 
+// <input type="datetime-local"> works in LOCAL time. toISOString() is UTC, so converting with it shifts the
+// time by the viewer's offset (5h30m in India) and can push a publish date into the future.
+const toLocalInput = (d) => {
+  const x = d ? new Date(d) : null;
+  if (!x || Number.isNaN(x.getTime())) return "";
+  const p2 = (n) => String(n).padStart(2, "0");
+  return `${x.getFullYear()}-${p2(x.getMonth() + 1)}-${p2(x.getDate())}T${p2(x.getHours())}:${p2(x.getMinutes())}`;
+};
+const fmtDateTime = (d) =>
+  d
+    ? new Date(d).toLocaleString("en-IN", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+      })
+    : "—";
+
 const fmt = (d) =>
   d
     ? new Date(d).toLocaleDateString("en-IN", {
@@ -1056,8 +1075,10 @@ function Manager({ resource, columns, fields, singular = "Item" }) {
                 : ""
               : f.type === "datetime"
                 ? x
-                  ? new Date(x).toISOString().slice(0, 16)
-                  : ""
+                  ? toLocalInput(x)
+                  : !item && f.default === "now"
+                    ? toLocalInput(new Date())
+                    : ""
                 : f.type === "file" || f.type === "files"
                   ? null
                   : (x ?? "");
@@ -1092,7 +1113,11 @@ function Manager({ resource, columns, fields, singular = "Item" }) {
               ? x?.length
                 ? [...x]
                 : undefined
-              : x;
+              : f.type === "datetime"
+                ? x
+                  ? new Date(x).toISOString()
+                  : ""
+                : x;
     }
     if (form.removeGallery?.length) {
       body.removeGallery = JSON.stringify(form.removeGallery);
@@ -1359,6 +1384,16 @@ const boolBadge = (v, trueLabel = "Active", falseLabel = "Inactive") => (
   </span>
 );
 
+// A published update with a future date is NOT visible on the website yet, so show it as "Scheduled".
+const updateStatus = (v, r) =>
+  v && r.publishedAt && new Date(r.publishedAt) > new Date() ? (
+    <span className="inline-flex rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
+      Scheduled
+    </span>
+  ) : (
+    boolBadge(v, "Published", "Draft")
+  );
+
 const ThumbTitle = (field) => (_v, r) => (
   <div className="flex items-center gap-3">
     {r[field]?.url ? (
@@ -1459,16 +1494,20 @@ export const Updates = () => (
     columns={[
       ["title", "Title", ThumbTitle("image")],
       ["category", "Category"],
-      ["publishedAt", "Publish date", fmt],
-      ["isPublished", "Status", (v) => boolBadge(v, "Published", "Draft")],
+      ["publishedAt", "Publish date", fmtDateTime],
+      ["isPublished", "Status", updateStatus],
     ]}
     fields={[
       F("title", "Title", "text", { required: true }),
       F("category", "Category", "select", { options: UPD, required: true }),
-      F("publishedAt", "Publish date (future date schedules it)", "datetime"),
+      F("publishedAt", "Publish date (future date schedules it)", "datetime", {
+        default: "now",
+      }),
       F("description", "Description", "textarea"),
       F("image", "Image", "file"),
-      F("isPublished", "Published", "checkbox"),
+      F("isPublished", "Published (visible on the website)", "checkbox", {
+        default: true,
+      }),
     ]}
   />
 );
