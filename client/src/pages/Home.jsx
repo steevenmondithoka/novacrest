@@ -357,7 +357,7 @@ export default function Home() {
       } catch {
         /* ignore storage errors */
       }
-    }, 1000);
+    }, 900);
     return () => clearTimeout(timer);
   }, [updates, updFallback]);
 
@@ -827,117 +827,127 @@ export default function Home() {
           document.body,
         )}
 
-      {/* ANNOUNCEMENT / PROMO POP-UP MODAL (Portaled to body so it always centers in viewport) */}
+      {/* WIDE PROMO / AD SPOTLIGHT LIGHTBOX */}
       {updateDetail &&
         createPortal(
           <div
             role="dialog"
             aria-modal="true"
             aria-label={updateDetail.title}
-            className="fixed inset-0 z-[100] flex items-center justify-center bg-zinc-950/75 p-4 backdrop-blur-sm"
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-zinc-950/85 p-4 backdrop-blur-md sm:p-6"
             onClick={() => setUpdateDetail(null)}
           >
             <div
-              className="fade-up flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-2xl"
+              className={`fade-up relative flex max-h-[90vh] w-full flex-col overflow-hidden rounded-3xl border border-white/15 bg-white shadow-2xl ${
+                updateDetail.image
+                  ? "max-w-4xl md:grid md:grid-cols-12"
+                  : "max-w-2xl"
+              }`}
               onClick={(e) => e.stopPropagation()}
             >
+              {/* Global Close Button */}
+              <button
+                type="button"
+                onClick={() => setUpdateDetail(null)}
+                aria-label="Close announcement"
+                className="absolute right-4 top-4 z-20 grid h-10 w-10 place-items-center rounded-full bg-zinc-950/85 text-white shadow-lg ring-1 ring-white/25 transition hover:scale-105 hover:bg-zinc-950"
+              >
+                <X size={18} />
+              </button>
+
               {updateDetail.image && (
-                <div className="relative shrink-0 bg-zinc-950">
+                <div className="relative flex min-h-[240px] items-center justify-center bg-zinc-950 md:col-span-7 md:min-h-[460px]">
                   <img
                     src={updateDetail.image}
                     alt={updateDetail.title}
-                    className="max-h-64 w-full object-contain"
+                    className="max-h-[45vh] w-full object-contain md:max-h-[82vh]"
                   />
-                  <span className="absolute left-3.5 top-3.5 rounded-full bg-white/95 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-950 shadow">
+                  <span className="absolute left-4 top-4 rounded-full bg-white/95 px-3.5 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-zinc-950 shadow">
                     {updateDetail.category}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => setUpdateDetail(null)}
-                    aria-label="Close"
-                    className="absolute right-3.5 top-3.5 grid h-8 w-8 place-items-center rounded-full bg-zinc-950/80 text-white ring-1 ring-white/25 transition hover:bg-zinc-950"
-                  >
-                    <X size={16} />
-                  </button>
                 </div>
               )}
 
-              <div className="flex flex-1 flex-col overflow-y-auto p-6">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
+              <div
+                className={`flex flex-col justify-between overflow-y-auto p-6 sm:p-8 ${
+                  updateDetail.image ? "md:col-span-5 md:p-9" : ""
+                }`}
+              >
+                <div>
+                  <div className="flex flex-wrap items-center gap-2 pr-10">
                     {!updateDetail.image && (
-                      <span className="eyebrow">{updateDetail.category}</span>
+                      <span className="rounded-full bg-zinc-950 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-white">
+                        {updateDetail.category}
+                      </span>
                     )}
                     <time
                       dateTime={updateDetail.date}
-                      className="font-mono text-[11px] text-zinc-500"
+                      className="font-mono text-xs text-zinc-500"
                     >
                       {fmt(updateDetail.date)}
                     </time>
                     {!updateDetail.demo && isRecent(updateDetail.date) && (
-                      <span className="rounded-full bg-zinc-950 px-2.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-white">
-                        New
+                      <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-emerald-700">
+                        New Announcement
                       </span>
                     )}
                   </div>
-                  {!updateDetail.image && (
-                    <button
-                      type="button"
-                      onClick={() => setUpdateDetail(null)}
-                      aria-label="Close"
-                      className="grid h-8 w-8 place-items-center rounded-full bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
-                    >
-                      <X size={16} />
-                    </button>
+
+                  <h3 className="mt-4 text-3xl font-semibold leading-tight text-zinc-950 sm:text-4xl">
+                    {updateDetail.title}
+                  </h3>
+
+                  {updateDetail.description && (
+                    <p className="mt-4 max-h-52 overflow-y-auto whitespace-pre-line pr-2 text-sm leading-relaxed text-zinc-600 sm:text-base">
+                      {updateDetail.description}
+                    </p>
                   )}
                 </div>
 
-                <h3 className="mt-2 text-2xl font-semibold leading-snug text-zinc-950">
-                  {updateDetail.title}
-                </h3>
+                <div className="mt-8 space-y-4 border-t border-zinc-200 pt-5">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Link
+                      to="/contact"
+                      onClick={() => setUpdateDetail(null)}
+                      className="btn-navy flex-1"
+                    >
+                      Enquire Now
+                      <ArrowRight size={15} />
+                    </Link>
+                    <button
+                      type="button"
+                      className="btn-gold"
+                      onClick={() => setUpdateDetail(null)}
+                    >
+                      Close
+                    </button>
+                  </div>
 
-                {updateDetail.description && (
-                  <p className="mt-2.5 max-h-32 overflow-y-auto whitespace-pre-line text-sm leading-relaxed text-zinc-600">
-                    {updateDetail.description}
-                  </p>
-                )}
-
-                <div className="mt-5 flex items-center justify-between gap-3 border-t border-zinc-100 pt-4">
-                  {updates.length > 1 ? (
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        aria-label="Previous announcement"
-                        onClick={() => stepUpdate(-1)}
-                        className="grid h-8 w-8 place-items-center rounded-full border border-zinc-300 text-zinc-800 hover:border-zinc-950"
-                      >
-                        <ChevronLeft size={15} />
-                      </button>
-                      <button
-                        type="button"
-                        aria-label="Next announcement"
-                        onClick={() => stepUpdate(1)}
-                        className="grid h-8 w-8 place-items-center rounded-full border border-zinc-300 text-zinc-800 hover:border-zinc-950"
-                      >
-                        <ChevronRight size={15} />
-                      </button>
+                  {updates.length > 1 && (
+                    <div className="flex items-center justify-between pt-1">
                       <span className="font-mono text-[11px] text-zinc-400">
-                        {updateIdx + 1} / {updates.length}
+                        Announcement {updateIdx + 1} of {updates.length}
                       </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          aria-label="Previous announcement"
+                          onClick={() => stepUpdate(-1)}
+                          className="grid h-9 w-9 place-items-center rounded-full border border-zinc-300 text-zinc-800 transition hover:border-zinc-950 hover:bg-zinc-950 hover:text-white"
+                        >
+                          <ChevronLeft size={16} />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Next announcement"
+                          onClick={() => stepUpdate(1)}
+                          className="grid h-9 w-9 place-items-center rounded-full border border-zinc-300 text-zinc-800 transition hover:border-zinc-950 hover:bg-zinc-950 hover:text-white"
+                        >
+                          <ChevronRight size={16} />
+                        </button>
+                      </div>
                     </div>
-                  ) : (
-                    <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-400">
-                      Novacrest Notice
-                    </span>
                   )}
-
-                  <button
-                    type="button"
-                    className="btn-navy !px-5 !py-2 text-xs"
-                    onClick={() => setUpdateDetail(null)}
-                  >
-                    Dismiss
-                  </button>
                 </div>
               </div>
             </div>
