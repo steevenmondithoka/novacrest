@@ -85,9 +85,11 @@ const isRecent = (d, days = 14) => {
   return Number.isFinite(age) && age >= 0 && age <= days * 864e5;
 };
 
-// Latest updates: newest first, scrolls inside a fixed-height panel so any number of updates fits.
+// Latest updates: newest first, scrolls inside a fixed-height panel with image thumbnails and inspect modal.
 function UpdatesFeed({ updates, demo }) {
-  const scrollable = updates.length > 4;
+  const [selected, setSelected] = useState(null);
+  const scrollable = updates.length > 3;
+
   return (
     <div className="rounded-3xl border border-zinc-200 bg-white p-8 shadow-sm lg:col-span-7">
       <div className="mb-6 flex items-center justify-between gap-4">
@@ -111,44 +113,61 @@ function UpdatesFeed({ updates, demo }) {
           tabIndex={0}
           role="region"
           aria-label="Latest updates, scrollable list"
-          className="thin-scroll max-h-[26rem] divide-y divide-zinc-200 overflow-y-auto overscroll-contain rounded-xl pr-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950/20"
+          className="thin-scroll max-h-[28rem] divide-y divide-zinc-200 overflow-y-auto overscroll-contain rounded-xl pr-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950/20"
         >
           {updates.map((u) => (
-            <div
+            <button
               key={u.id}
-              className="grid items-center gap-2 py-4 sm:grid-cols-[120px_1fr_auto] sm:gap-6"
+              type="button"
+              onClick={() => setSelected(u)}
+              className="group flex w-full items-start gap-4 py-4 text-left transition hover:bg-zinc-50/80 sm:items-center"
             >
-              <time
-                dateTime={u.date}
-                className="font-mono text-xs text-zinc-500"
-              >
-                {fmt(u.date)}
-              </time>
-              <div>
-                <h3 className="flex flex-wrap items-center gap-2 text-lg font-semibold text-zinc-950">
-                  {u.title}
+              {u.image && (
+                <div className="h-16 w-20 shrink-0 overflow-hidden rounded-xl border border-zinc-200 bg-zinc-100 sm:h-20 sm:w-24">
+                  <img
+                    src={u.image}
+                    alt={u.title}
+                    loading="lazy"
+                    className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                  />
+                </div>
+              )}
+
+              <div className="min-w-0 flex-1">
+                <div className="mb-1 flex flex-wrap items-center gap-2">
+                  <time
+                    dateTime={u.date}
+                    className="font-mono text-[11px] text-zinc-500"
+                  >
+                    {fmt(u.date)}
+                  </time>
+                  <span className="rounded-full border border-zinc-200 bg-zinc-100 px-2.5 py-0.5 font-mono text-[10px] font-medium text-zinc-700">
+                    {u.category}
+                  </span>
                   {!u.demo && isRecent(u.date) && (
                     <span className="rounded-full bg-zinc-950 px-2 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-white">
                       New
                     </span>
                   )}
+                </div>
+
+                <h3 className="text-base font-semibold text-zinc-950 group-hover:underline sm:text-lg">
+                  {u.title}
                 </h3>
+
                 {u.description && (
-                  <p className="mt-0.5 line-clamp-2 text-xs text-zinc-500">
+                  <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-zinc-500">
                     {u.description}
                   </p>
                 )}
               </div>
-              <span className="w-fit rounded-full border border-zinc-200 bg-zinc-100 px-3 py-1 font-mono text-[10px] font-medium text-zinc-700">
-                {u.category}
-              </span>
-            </div>
+            </button>
           ))}
         </div>
         {scrollable && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-12 rounded-b-xl bg-gradient-to-t from-white to-transparent"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-10 rounded-b-xl bg-gradient-to-t from-white to-transparent"
           />
         )}
       </div>
@@ -156,6 +175,79 @@ function UpdatesFeed({ updates, demo }) {
         <p className="mt-3 text-center text-[11px] text-zinc-400">
           Scroll for more updates
         </p>
+      )}
+
+      {selected && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={selected.title}
+          className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-zinc-950/75 p-4"
+          onClick={() => setSelected(null)}
+        >
+          <div
+            className="my-8 w-full max-w-lg overflow-hidden rounded-3xl bg-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {selected.image && (
+              <div className="relative bg-zinc-100">
+                <img
+                  src={selected.image}
+                  alt={selected.title}
+                  className="max-h-72 w-full object-cover"
+                />
+                <button
+                  type="button"
+                  onClick={() => setSelected(null)}
+                  aria-label="Close"
+                  className="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full bg-zinc-950/75 text-white hover:bg-zinc-950"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+            )}
+            <div className="p-7">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="eyebrow">{selected.category}</span>
+                  <time
+                    dateTime={selected.date}
+                    className="font-mono text-xs text-zinc-500"
+                  >
+                    · {fmt(selected.date)}
+                  </time>
+                </div>
+                {!selected.image && (
+                  <button
+                    type="button"
+                    onClick={() => setSelected(null)}
+                    aria-label="Close"
+                    className="grid h-8 w-8 place-items-center rounded-full bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
+                  >
+                    <X size={16} />
+                  </button>
+                )}
+              </div>
+              <h3 className="mt-2 text-2xl font-semibold text-zinc-950">
+                {selected.title}
+              </h3>
+              {selected.description && (
+                <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-zinc-600">
+                  {selected.description}
+                </p>
+              )}
+              <div className="mt-6 flex justify-end">
+                <button
+                  type="button"
+                  className="btn-navy"
+                  onClick={() => setSelected(null)}
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
