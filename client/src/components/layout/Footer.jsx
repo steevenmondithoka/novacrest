@@ -181,19 +181,18 @@ export default function Footer() {
                 </Link>
               </div>
             </div>
-
-            <div className="text-center">
-              Designed & Developed by{" "}
-              <a
-                href="www.sravoratechnologies.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-semibold text-zinc-300 transition-colors hover:text-white"
-              >
-                Sravora Technologies
-                <ArrowUpRight size={12} className="ml-1 inline" />
-              </a>
-            </div>
+          </div>
+          <div className="text-center">
+            Designed & Developed by{" "}
+            <a
+              href="www.sravoratechnologies.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-zinc-300 transition-colors hover:text-white"
+            >
+              Sravora Technologies
+              <ArrowUpRight size={12} className="ml-1 inline" />
+            </a>
           </div>
         </div>
       </div>
