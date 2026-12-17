@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useLocation, useParams } from "react-router-dom";
 import {
   Search,
   FileText,
@@ -76,25 +76,25 @@ export default function CareerHub() {
       {/* Opportunities Section */}
       <section className="section bg-zinc-100">
         <div className="container-x">
-          <div className="mb-10 grid gap-3 rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm md:grid-cols-3">
-            <label className="relative">
+          <div className="mb-8 grid grid-cols-1 gap-3 rounded-2xl border border-zinc-200 bg-white p-3 shadow-sm sm:mb-10 sm:p-4 md:grid-cols-3">
+            <label className="relative block min-w-0">
               <span className="sr-only">Search opportunities</span>
               <Search
                 className="absolute left-3.5 top-3 text-zinc-400"
                 size={16}
               />
               <input
-                className="input bg-zinc-50 pl-10 focus:bg-white"
+                className="input w-full min-w-0 bg-zinc-50 pl-10 focus:bg-white"
                 placeholder="Search role, keyword…"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
               />
             </label>
 
-            <label>
+            <label className="block min-w-0">
               <span className="sr-only">Category</span>
               <select
-                className="input bg-zinc-50 focus:bg-white"
+                className="input w-full min-w-0 bg-zinc-50 focus:bg-white"
                 value={cat}
                 onChange={(e) => setCat(e.target.value)}
               >
@@ -104,10 +104,10 @@ export default function CareerHub() {
               </select>
             </label>
 
-            <label>
+            <label className="block min-w-0">
               <span className="sr-only">Location</span>
               <select
-                className="input bg-zinc-50 focus:bg-white"
+                className="input w-full min-w-0 bg-zinc-50 focus:bg-white"
                 value={loc}
                 onChange={(e) => setLoc(e.target.value)}
               >
@@ -119,7 +119,7 @@ export default function CareerHub() {
           </div>
 
           {loading ? (
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {[1, 2, 3].map((n) => (
                 <div
                   key={n}
@@ -128,14 +128,14 @@ export default function CareerHub() {
               ))}
             </div>
           ) : error ? (
-            <div className="rounded-3xl border border-red-200 bg-red-50 p-10 text-center text-red-700">
+            <div className="rounded-3xl border border-red-200 bg-red-50 p-6 text-center text-red-700 sm:p-10">
               <p>{error}</p>
               <button className="btn-navy mt-4" onClick={reload}>
                 Try again
               </button>
             </div>
           ) : list.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-zinc-300 bg-white p-12 text-center">
+            <div className="rounded-3xl border border-dashed border-zinc-300 bg-white p-8 text-center sm:p-12">
               <p className="text-base font-medium text-zinc-700">
                 No opportunities match your filters.
               </p>
@@ -151,13 +151,13 @@ export default function CareerHub() {
               </button>
             </div>
           ) : (
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {list.map((o) => (
                 <article
                   key={o.id}
-                  className="arch-card flex h-full flex-col p-6"
+                  className="arch-card flex h-full min-w-0 flex-col p-5 sm:p-6"
                 >
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="rounded-full border border-zinc-200 bg-zinc-100 px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-700">
                       {o.category}
                     </span>
@@ -170,11 +170,11 @@ export default function CareerHub() {
                       )}
                   </div>
 
-                  <h2 className="mt-4 text-2xl font-semibold text-zinc-950">
+                  <h2 className="mt-4 break-words text-xl font-semibold text-zinc-950 sm:text-2xl">
                     {o.title}
                   </h2>
 
-                  <p className="mt-2 line-clamp-3 flex-1 text-sm leading-relaxed text-zinc-600">
+                  <p className="mt-2 line-clamp-3 flex-1 break-words text-sm leading-relaxed text-zinc-600">
                     {o.desc}
                   </p>
 
@@ -196,7 +196,7 @@ export default function CareerHub() {
                     </span>
                   </div>
 
-                  <div className="mt-5 flex gap-2.5">
+                  <div className="mt-5 flex flex-col gap-2.5 min-[400px]:flex-row">
                     <Link
                       className="btn-gold flex-1 !px-4 !py-2.5 text-xs"
                       to={`/careers/${o.id}`}
@@ -219,19 +219,19 @@ export default function CareerHub() {
       </section>
 
       {/* WhatsApp Community Section */}
-      <section className="bg-white py-16 md:py-20">
+      <section className="bg-white py-12 md:py-20">
         <div className="container-x">
-          <div className="relative overflow-hidden rounded-3xl border border-green-200 bg-gradient-to-br from-green-50 via-white to-green-50 p-8 shadow-sm md:p-12">
+          <div className="relative overflow-hidden rounded-3xl border border-green-200 bg-gradient-to-br from-green-50 via-white to-green-50 p-6 shadow-sm sm:p-8 md:p-12">
             <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-green-100/60 blur-3xl" />
 
-            <div className="relative z-10 flex flex-col items-center gap-8 text-center md:flex-row md:justify-between md:text-left">
-              <div className="max-w-2xl">
+            <div className="relative z-10 flex flex-col items-center gap-6 text-center md:flex-row md:justify-between md:gap-8 md:text-left">
+              <div className="min-w-0 max-w-2xl">
                 <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-green-200 bg-white px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-green-700">
                   <MessageCircle size={14} />
                   NovaCrest Community
                 </span>
 
-                <h2 className="text-3xl font-semibold tracking-tight text-zinc-950 md:text-4xl">
+                <h2 className="text-2xl font-semibold tracking-tight text-zinc-950 sm:text-3xl md:text-4xl">
                   Stay Connected. Stay Ahead.
                 </h2>
 
@@ -246,7 +246,7 @@ export default function CareerHub() {
                 href="https://chat.whatsapp.com/BBL0KbwkKU0DJTsvaCK8y4?s=cl&p=a&iam=2"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-green-600 px-7 py-4 text-sm font-semibold text-white shadow-lg shadow-green-600/20 transition duration-300 hover:-translate-y-1 hover:bg-green-700"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-green-600 px-6 py-4 text-sm font-semibold text-white shadow-lg shadow-green-600/20 transition duration-300 hover:-translate-y-1 hover:bg-green-700 md:w-auto md:shrink-0 md:px-7"
               >
                 <MessageCircle size={19} />
                 Join WhatsApp Community
@@ -292,6 +292,7 @@ export default function CareerHub() {
 
 export function OpportunityDetail() {
   const { id } = useParams();
+  const { hash } = useLocation();
 
   const { data: o, loading, error } = useApi(() => getOpportunity(id), [id]);
 
@@ -299,16 +300,25 @@ export function OpportunityDetail() {
 
   useSeo(o?.title || "Opportunity", o?.desc || "Career opportunity");
 
+  // Scroll to #apply after the content has loaded (the browser can't do it
+  // on its own because the target doesn't exist until the data arrives).
+  useEffect(() => {
+    if (hash === "#apply" && o) {
+      const el = document.getElementById("apply");
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [hash, o]);
+
   if (loading)
     return (
-      <section className="section pt-40">
+      <section className="section pt-32 sm:pt-40">
         <div className="container-x">Loading…</div>
       </section>
     );
 
   if (error || !o) {
     return (
-      <section className="section pt-40">
+      <section className="section pt-32 sm:pt-40">
         <div className="container-x">
           <p>{error || "Opportunity not found."}</p>
           <Link to="/careers" className="btn-navy mt-6">
@@ -324,8 +334,8 @@ export function OpportunityDetail() {
   const Block = ({ t, items }) =>
     items?.length ? (
       <div className="mt-6">
-        <h3 className="text-xl font-semibold text-zinc-950">{t}</h3>
-        <ul className="mt-2.5 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-zinc-600">
+        <h3 className="text-lg font-semibold text-zinc-950 sm:text-xl">{t}</h3>
+        <ul className="mt-2.5 list-disc space-y-1.5 break-words pl-5 text-sm leading-relaxed text-zinc-600">
           {items.map((x) => (
             <li key={x}>{x}</li>
           ))}
@@ -335,7 +345,7 @@ export function OpportunityDetail() {
 
   return (
     <>
-      <section className="relative overflow-hidden bg-zinc-950 pb-20 pt-36 text-white">
+      <section className="relative overflow-hidden bg-zinc-950 pb-12 pt-28 text-white sm:pb-20 sm:pt-36">
         <Scene
           kind="career"
           className="absolute inset-0 h-full w-full opacity-35"
@@ -348,11 +358,11 @@ export function OpportunityDetail() {
             ← All opportunities
           </Link>
 
-          <h1 className="mt-4 text-4xl font-semibold !text-white sm:text-6xl">
+          <h1 className="mt-4 break-words text-3xl font-semibold !text-white sm:text-5xl lg:text-6xl">
             {o.title}
           </h1>
 
-          <div className="mt-4 flex flex-wrap gap-4 text-sm text-zinc-300">
+          <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm text-zinc-300">
             <span className="flex items-center gap-1.5">
               <Briefcase size={15} /> {o.category}
             </span>
@@ -370,21 +380,23 @@ export function OpportunityDetail() {
         </div>
       </section>
 
-      <section className="section bg-zinc-100" id="apply">
-        <div className="container-x grid gap-10 lg:grid-cols-12">
-          <div className="rounded-3xl border border-zinc-200 bg-white p-7 shadow-sm lg:col-span-5">
+      <section className="section bg-zinc-100">
+        <div className="container-x grid grid-cols-1 gap-6 sm:gap-10 lg:grid-cols-12">
+          <div className="min-w-0 rounded-3xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-7 lg:col-span-5">
             <Eyebrow className="mb-3">Role Overview</Eyebrow>
 
-            <p className="text-base leading-relaxed text-zinc-700">{o.desc}</p>
+            <p className="break-words text-base leading-relaxed text-zinc-700">
+              {o.desc}
+            </p>
 
             {o.qualification && (
-              <p className="mt-5 text-sm">
+              <p className="mt-5 break-words text-sm">
                 <b>Qualification:</b> {o.qualification}
               </p>
             )}
 
             {o.eligibility && (
-              <p className="mt-2 text-sm">
+              <p className="mt-2 break-words text-sm">
                 <b>Eligibility:</b> {o.eligibility}
               </p>
             )}
@@ -393,11 +405,11 @@ export function OpportunityDetail() {
             <Block t="Requirements" items={o.requirements} />
           </div>
 
-          <div className="lg:col-span-7">
-            <div className="rounded-3xl border border-zinc-200 bg-white p-7 shadow-sm sm:p-9">
+          <div id="apply" className="min-w-0 scroll-mt-28 lg:col-span-7">
+            <div className="rounded-3xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-9">
               {o.isOpen ? (
                 <>
-                  <h2 className="mb-6 text-3xl font-semibold text-zinc-950">
+                  <h2 className="mb-5 text-2xl font-semibold text-zinc-950 sm:mb-6 sm:text-3xl">
                     Submit your application
                   </h2>
 
