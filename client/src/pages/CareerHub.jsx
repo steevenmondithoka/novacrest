@@ -9,6 +9,7 @@ import {
   Calendar,
   Briefcase,
   ArrowUpRight,
+  MessageCircle,
 } from "lucide-react";
 import { Process } from "../components/common/sections";
 import useSeo from "../hooks/useSeo";
@@ -39,7 +40,9 @@ export default function CareerHub() {
     "Career Hub",
     "Jobs, internships, graduate engineer trainee roles, training and career guidance from Novacrest.",
   );
+
   const { data, loading, error, reload } = useApi(() => getOpportunities(), []);
+
   const opportunities = data || [];
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("All");
@@ -49,6 +52,7 @@ export default function CareerHub() {
     "All",
     ...new Set(opportunities.map((o) => o.location).filter(Boolean)),
   ];
+
   const list = useMemo(
     () =>
       opportunities.filter(
@@ -69,6 +73,7 @@ export default function CareerHub() {
         text="Explore full-time roles, internships, trainee pathways, training programs and career guidance."
       />
 
+      {/* Opportunities Section */}
       <section className="section bg-zinc-100">
         <div className="container-x">
           <div className="mb-10 grid gap-3 rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm md:grid-cols-3">
@@ -85,6 +90,7 @@ export default function CareerHub() {
                 onChange={(e) => setQ(e.target.value)}
               />
             </label>
+
             <label>
               <span className="sr-only">Category</span>
               <select
@@ -97,6 +103,7 @@ export default function CareerHub() {
                 ))}
               </select>
             </label>
+
             <label>
               <span className="sr-only">Location</span>
               <select
@@ -154,6 +161,7 @@ export default function CareerHub() {
                     <span className="rounded-full border border-zinc-200 bg-zinc-100 px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-700">
                       {o.category}
                     </span>
+
                     {o.employmentType &&
                       o.employmentType !== "Not applicable" && (
                         <span className="text-xs font-medium text-zinc-500">
@@ -165,6 +173,7 @@ export default function CareerHub() {
                   <h2 className="mt-4 text-2xl font-semibold text-zinc-950">
                     {o.title}
                   </h2>
+
                   <p className="mt-2 line-clamp-3 flex-1 text-sm leading-relaxed text-zinc-600">
                     {o.desc}
                   </p>
@@ -173,6 +182,7 @@ export default function CareerHub() {
                     <span className="flex items-center gap-1">
                       <MapPin size={13} /> {o.location}
                     </span>
+
                     <span className="flex items-center gap-1">
                       <Calendar size={13} />
                       {o.deadline ? (
@@ -193,6 +203,7 @@ export default function CareerHub() {
                     >
                       View details
                     </Link>
+
                     <Link
                       className="btn-navy flex-1 !px-4 !py-2.5 text-xs"
                       to={`/careers/${o.id}#apply`}
@@ -207,6 +218,46 @@ export default function CareerHub() {
         </div>
       </section>
 
+      {/* WhatsApp Community Section */}
+      <section className="bg-white py-16 md:py-20">
+        <div className="container-x">
+          <div className="relative overflow-hidden rounded-3xl border border-green-200 bg-gradient-to-br from-green-50 via-white to-green-50 p-8 shadow-sm md:p-12">
+            <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-green-100/60 blur-3xl" />
+
+            <div className="relative z-10 flex flex-col items-center gap-8 text-center md:flex-row md:justify-between md:text-left">
+              <div className="max-w-2xl">
+                <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-green-200 bg-white px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-green-700">
+                  <MessageCircle size={14} />
+                  NovaCrest Community
+                </span>
+
+                <h2 className="text-3xl font-semibold tracking-tight text-zinc-950 md:text-4xl">
+                  Stay Connected. Stay Ahead.
+                </h2>
+
+                <p className="mt-4 text-sm leading-relaxed text-zinc-600 md:text-base">
+                  Join our WhatsApp community to stay updated on the latest job
+                  openings, internships, training programs, recruitment drives
+                  and career opportunities from NovaCrest Developers.
+                </p>
+              </div>
+
+              <a
+                href="https://chat.whatsapp.com/BBL0KbwkKU0DJTsvaCK8y4?s=cl&p=a&iam=2"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-green-600 px-7 py-4 text-sm font-semibold text-white shadow-lg shadow-green-600/20 transition duration-300 hover:-translate-y-1 hover:bg-green-700"
+              >
+                <MessageCircle size={19} />
+                Join WhatsApp Community
+                <ArrowUpRight size={16} />
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Hiring Process */}
       <Process
         eyebrow="Hiring Process"
         title="How to apply"
@@ -241,8 +292,11 @@ export default function CareerHub() {
 
 export function OpportunityDetail() {
   const { id } = useParams();
+
   const { data: o, loading, error } = useApi(() => getOpportunity(id), [id]);
+
   const { data: all } = useApi(() => getOpportunities(), []);
+
   useSeo(o?.title || "Opportunity", o?.desc || "Career opportunity");
 
   if (loading)
@@ -251,6 +305,7 @@ export function OpportunityDetail() {
         <div className="container-x">Loading…</div>
       </section>
     );
+
   if (error || !o) {
     return (
       <section className="section pt-40">
@@ -265,6 +320,7 @@ export function OpportunityDetail() {
   }
 
   const list = all?.length ? all : [o];
+
   const Block = ({ t, items }) =>
     items?.length ? (
       <div className="mt-6">
@@ -284,21 +340,27 @@ export function OpportunityDetail() {
           kind="career"
           className="absolute inset-0 h-full w-full opacity-35"
         />
+
         <div className="absolute inset-0 bg-gradient-to-r from-zinc-950 via-zinc-950/85 to-zinc-950/40" />
+
         <div className="container-x relative">
           <Link to="/careers" className="eyebrow-light hover:underline">
             ← All opportunities
           </Link>
+
           <h1 className="mt-4 text-4xl font-semibold !text-white sm:text-6xl">
             {o.title}
           </h1>
+
           <div className="mt-4 flex flex-wrap gap-4 text-sm text-zinc-300">
             <span className="flex items-center gap-1.5">
               <Briefcase size={15} /> {o.category}
             </span>
+
             <span className="flex items-center gap-1.5">
               <MapPin size={15} /> {o.location}
             </span>
+
             {o.deadline && (
               <span className="flex items-center gap-1.5">
                 <Calendar size={15} /> Apply by {fmt(o.deadline)}
@@ -312,17 +374,21 @@ export function OpportunityDetail() {
         <div className="container-x grid gap-10 lg:grid-cols-12">
           <div className="rounded-3xl border border-zinc-200 bg-white p-7 shadow-sm lg:col-span-5">
             <Eyebrow className="mb-3">Role Overview</Eyebrow>
+
             <p className="text-base leading-relaxed text-zinc-700">{o.desc}</p>
+
             {o.qualification && (
               <p className="mt-5 text-sm">
                 <b>Qualification:</b> {o.qualification}
               </p>
             )}
+
             {o.eligibility && (
               <p className="mt-2 text-sm">
                 <b>Eligibility:</b> {o.eligibility}
               </p>
             )}
+
             <Block t="Responsibilities" items={o.responsibilities} />
             <Block t="Requirements" items={o.requirements} />
           </div>
@@ -334,6 +400,7 @@ export function OpportunityDetail() {
                   <h2 className="mb-6 text-3xl font-semibold text-zinc-950">
                     Submit your application
                   </h2>
+
                   <DynamicForm
                     type="career-application"
                     fields={applicationFields(list)}
