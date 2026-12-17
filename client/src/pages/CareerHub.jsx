@@ -9,7 +9,10 @@ import {
   Calendar,
   Briefcase,
   ArrowUpRight,
-  MessageCircle,
+  Bell,
+  GraduationCap,
+  Megaphone,
+  Users,
 } from "lucide-react";
 import { Process } from "../components/common/sections";
 import useSeo from "../hooks/useSeo";
@@ -25,6 +28,30 @@ import { submitApplication } from "../services/applicationService";
 import { Eyebrow } from "../components/common/ui";
 import DynamicForm from "../components/forms/DynamicForm";
 import { applicationFields } from "../components/forms/formConfigs";
+
+const WHATSAPP_URL =
+  "https://chat.whatsapp.com/BBL0KbwkKU0DJTsvaCK8y4?s=cl&p=a&iam=2";
+
+/* Official WhatsApp glyph (inline SVG, works with any lucide-react version) */
+const WhatsAppIcon = ({ size = 20, className = "" }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="currentColor"
+    className={`shrink-0 ${className}`}
+    aria-hidden="true"
+  >
+    <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
+  </svg>
+);
+
+const communityPerks = [
+  { Icon: Bell, label: "Job openings" },
+  { Icon: GraduationCap, label: "Internships" },
+  { Icon: Users, label: "Training programs" },
+  { Icon: Megaphone, label: "Recruitment drives" },
+];
 
 const fmt = (d) =>
   d
@@ -71,10 +98,27 @@ export default function CareerHub() {
         kind="career"
         title="Career Hub"
         text="Explore full-time roles, internships, trainee pathways, training programs and career guidance."
-      />
+      >
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+          <a href="#opportunities" className="btn-gold justify-center">
+            Browse opportunities
+            <ArrowUpRight size={15} />
+          </a>
+
+          <a
+            href={WHATSAPP_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center justify-center gap-2 rounded-full bg-[#25D366] px-6 py-3 text-sm font-semibold text-zinc-950 shadow-lg shadow-black/20 transition duration-200 hover:-translate-y-0.5 hover:brightness-105"
+          >
+            <WhatsAppIcon size={18} />
+            Join WhatsApp Community
+          </a>
+        </div>
+      </PageHero>
 
       {/* Opportunities Section */}
-      <section className="section bg-zinc-100">
+      <section id="opportunities" className="section scroll-mt-20 bg-zinc-100">
         <div className="container-x">
           <div className="mb-8 grid grid-cols-1 gap-3 rounded-2xl border border-zinc-200 bg-white p-3 shadow-sm sm:mb-10 sm:p-4 md:grid-cols-3">
             <label className="relative block min-w-0">
@@ -219,39 +263,66 @@ export default function CareerHub() {
       </section>
 
       {/* WhatsApp Community Section */}
-      <section className="bg-white py-12 md:py-20">
+      <section className="bg-white py-12 sm:py-16 md:py-20">
         <div className="container-x">
-          <div className="relative overflow-hidden rounded-3xl border border-green-200 bg-gradient-to-br from-green-50 via-white to-green-50 p-6 shadow-sm sm:p-8 md:p-12">
-            <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-green-100/60 blur-3xl" />
+          <div className="relative overflow-hidden rounded-3xl border border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-emerald-50 p-6 shadow-sm sm:p-10 lg:p-12">
+            <div className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-[#25D366]/15 blur-3xl" />
+            <div className="pointer-events-none absolute -bottom-24 -left-16 h-64 w-64 rounded-full bg-emerald-200/30 blur-3xl" />
 
-            <div className="relative z-10 flex flex-col items-center gap-6 text-center md:flex-row md:justify-between md:gap-8 md:text-left">
-              <div className="min-w-0 max-w-2xl">
-                <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-green-200 bg-white px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-green-700">
-                  <MessageCircle size={14} />
-                  NovaCrest Community
+            <div className="relative z-10 grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12">
+              {/* Left: message */}
+              <div className="min-w-0 text-center lg:col-span-7 lg:text-left">
+                <span className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-[#25D366] text-white shadow-lg shadow-emerald-600/25 sm:h-20 sm:w-20 lg:mx-0">
+                  <WhatsAppIcon size={38} />
                 </span>
 
-                <h2 className="text-2xl font-semibold tracking-tight text-zinc-950 sm:text-3xl md:text-4xl">
+                <p className="mt-5 text-xs font-semibold uppercase tracking-wider text-emerald-700">
+                  NovaCrest WhatsApp Community
+                </p>
+
+                <h2 className="mt-2 text-2xl font-semibold tracking-tight text-zinc-950 sm:text-3xl md:text-4xl">
                   Stay Connected. Stay Ahead.
                 </h2>
 
-                <p className="mt-4 text-sm leading-relaxed text-zinc-600 md:text-base">
-                  Join our WhatsApp community to stay updated on the latest job
-                  openings, internships, training programs, recruitment drives
-                  and career opportunities from NovaCrest Developers.
+                <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-zinc-600 md:text-base lg:mx-0">
+                  Join our WhatsApp community to get the latest openings and
+                  updates from NovaCrest Developers, straight on your phone.
                 </p>
               </div>
 
-              <a
-                href="https://chat.whatsapp.com/BBL0KbwkKU0DJTsvaCK8y4?s=cl&p=a&iam=2"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-green-600 px-6 py-4 text-sm font-semibold text-white shadow-lg shadow-green-600/20 transition duration-300 hover:-translate-y-1 hover:bg-green-700 md:w-auto md:shrink-0 md:px-7"
-              >
-                <MessageCircle size={19} />
-                Join WhatsApp Community
-                <ArrowUpRight size={16} />
-              </a>
+              {/* Right: perks + button */}
+              <div className="min-w-0 lg:col-span-5">
+                <ul className="grid grid-cols-2 gap-3">
+                  {communityPerks.map(({ Icon, label }) => (
+                    <li
+                      key={label}
+                      className="flex min-w-0 items-center gap-2.5 rounded-xl border border-emerald-100 bg-white px-3 py-3 text-xs font-medium text-zinc-800 shadow-sm sm:text-sm"
+                    >
+                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-emerald-100 text-emerald-700">
+                        <Icon size={16} />
+                      </span>
+                      <span className="min-w-0 break-words leading-tight">
+                        {label}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+
+                <a
+                  href={WHATSAPP_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-5 inline-flex w-full items-center justify-center gap-2.5 rounded-full bg-[#128C7E] px-6 py-4 text-sm font-semibold text-white shadow-lg shadow-emerald-700/25 transition duration-300 hover:-translate-y-0.5 hover:bg-[#0e7569]"
+                >
+                  <WhatsAppIcon size={20} />
+                  Join WhatsApp Community
+                  <ArrowUpRight size={16} />
+                </a>
+
+                <p className="mt-3 text-center text-xs text-zinc-500">
+                  Opens in WhatsApp
+                </p>
+              </div>
             </div>
           </div>
         </div>
