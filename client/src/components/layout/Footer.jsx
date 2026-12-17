@@ -162,6 +162,39 @@ export default function Footer() {
               Admin Portal
             </Link>
           </div>
+
+          <div className="flex flex-col gap-4 border-t border-zinc-800 py-6 text-xs text-zinc-500">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p>
+                © {new Date().getFullYear()} {SITE.name}. All rights reserved.
+              </p>
+
+              <div className="flex flex-wrap gap-5">
+                <Link to="/legal/privacy" className="hover:text-white">
+                  Privacy Policy
+                </Link>
+                <Link to="/legal/terms" className="hover:text-white">
+                  Terms and Conditions
+                </Link>
+                <Link to="/admin" className="hover:text-white">
+                  Admin Portal
+                </Link>
+              </div>
+            </div>
+
+            <div className="text-center">
+              Designed & Developed by{" "}
+              <a
+                href="www.sravoratechnologies.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-zinc-300 transition-colors hover:text-white"
+              >
+                Sravora Technologies
+                <ArrowUpRight size={12} className="ml-1 inline" />
+              </a>
+            </div>
+          </div>
         </div>
       </div>
     </footer>
