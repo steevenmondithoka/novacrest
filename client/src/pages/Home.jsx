@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import {
@@ -24,6 +24,7 @@ import {
   Megaphone,
   Pause,
   Play,
+  Sparkles,
 } from "lucide-react";
 import useSeo from "../hooks/useSeo";
 import { useSettings } from "../context/SettingsContext";
@@ -139,7 +140,9 @@ function UpdatesTicker({ updates, onSelect }) {
 }
 
 /* ------------------------------------------------------------------ */
-/*  FULL-WIDTH AD-STYLE UPDATES CAROUSEL                               */
+/*  FULL-WIDTH ADVERTISEMENT-STYLE UPDATES SHOWCASE                    */
+/*  - blurred poster backdrop + floating 3D-tilt poster card           */
+/*  - floating particles, drifting colour blobs, shine sweeps          */
 /*  Autoplay is driven by the progress bar's CSS animation, so         */
 /*  pausing (hover, focus, pause button) freezes bar and timer alike.  */
 /* ------------------------------------------------------------------ */
@@ -175,8 +178,8 @@ const SPOT_SCENES = ["skyline", "house", "interior", "facade", "blueprint"];
 
 const SPOT_CSS = `
 @keyframes ns-kenburns {
-  from { transform: scale(1.02) translate3d(0,0,0); }
-  to   { transform: scale(1.14) translate3d(-1.5%,-1%,0); }
+  from { transform: scale(1.25) translate3d(0,0,0); }
+  to   { transform: scale(1.4) translate3d(-2%,-1.5%,0); }
 }
 @keyframes ns-rise {
   from { opacity: 0; transform: translateY(30px); filter: blur(6px); }
@@ -202,18 +205,67 @@ const SPOT_CSS = `
   0% { transform: scale(1); opacity: .7; }
   100% { transform: scale(2.6); opacity: 0; }
 }
-.ns-kenburns { animation: ns-kenburns 14s ease-out forwards; will-change: transform; }
+@keyframes ns-float {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-12px); }
+}
+@keyframes ns-poster-in {
+  from { opacity: 0; transform: translateX(70px) rotate(7deg) scale(.9); }
+  to   { opacity: 1; transform: translateX(0) rotate(var(--r, -2deg)) scale(1); }
+}
+@keyframes ns-drift-a {
+  from { transform: translate3d(0,0,0) scale(1); }
+  to   { transform: translate3d(8%,-10%,0) scale(1.25); }
+}
+@keyframes ns-drift-b {
+  from { transform: translate3d(0,0,0) scale(1.1); }
+  to   { transform: translate3d(-10%,8%,0) scale(.9); }
+}
+@keyframes ns-particle {
+  0%   { transform: translateY(0) scale(.6); opacity: 0; }
+  15%  { opacity: .85; }
+  100% { transform: translateY(-160px) scale(1); opacity: 0; }
+}
+@keyframes ns-pop {
+  from { opacity: 0; transform: translateY(28px) scale(.94); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes ns-fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+.ns-kenburns { animation: ns-kenburns 16s ease-out forwards; will-change: transform; }
 .ns-rise { opacity: 0; animation: ns-rise .8s cubic-bezier(.2,.7,.2,1) forwards; }
 .ns-glow { animation: ns-glow 6s ease-in-out infinite; }
 .ns-line { transform-origin: left; animation: ns-line .9s .15s cubic-bezier(.2,.7,.2,1) both; }
+.ns-shine { position: relative; overflow: hidden; }
 .ns-shine::after {
   content: ""; position: absolute; inset: 0; width: 40%;
   background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent);
   animation: ns-shine 3.6s 1.2s ease-in-out infinite;
+  pointer-events: none;
 }
 .ns-ping { animation: ns-ping 1.8s ease-out infinite; }
+.ns-float { animation: ns-float 6s ease-in-out infinite; }
+.ns-poster-in { opacity: 0; animation: ns-poster-in .9s .15s cubic-bezier(.2,.8,.2,1) forwards; }
+.ns-drift-a { animation: ns-drift-a 12s ease-in-out infinite alternate; }
+.ns-drift-b { animation: ns-drift-b 15s ease-in-out infinite alternate; }
+.ns-particle { animation: ns-particle linear infinite; }
+.ns-pop { animation: ns-pop .55s cubic-bezier(.2,.9,.25,1.1) both; }
+.ns-fade { animation: ns-fade .35s ease-out both; }
+.ns-tilt {
+  transform: perspective(900px) rotateY(var(--ry, 0deg)) rotateX(var(--rx, 0deg));
+  transition: transform .18s ease-out;
+  will-change: transform;
+}
 @media (prefers-reduced-motion: reduce) {
-  .ns-kenburns, .ns-rise, .ns-glow, .ns-line, .ns-shine::after, .ns-ping { animation: none !important; opacity: 1; }
+  .ns-kenburns, .ns-rise, .ns-glow, .ns-line, .ns-shine::after, .ns-ping,
+  .ns-float, .ns-poster-in, .ns-drift-a, .ns-drift-b, .ns-particle, .ns-pop, .ns-fade {
+    animation: none !important; opacity: 1;
+  }
+  .ns-poster-in { transform: rotate(var(--r, -2deg)); }
+  .ns-particle { display: none; }
+  .ns-tilt { transform: none; }
 }
 `;
 
@@ -231,6 +283,19 @@ function UpdatesSpotlight({
   const [hover, setHover] = useState(false);
   const [userPaused, setUserPaused] = useState(false);
   const touchX = useRef(null);
+  const tiltRef = useRef(null);
+
+  const particles = useMemo(
+    () =>
+      Array.from({ length: 14 }, (_, k) => ({
+        left: (k * 37 + 11) % 100,
+        bottom: (k * 23) % 40,
+        size: 3 + (k % 4) * 2,
+        delay: (k % 7) * 0.9,
+        dur: 6 + (k % 5) * 1.6,
+      })),
+    [],
+  );
 
   const go = useCallback(
     (n) => total && setI(((n % total) + total) % total),
@@ -242,8 +307,9 @@ function UpdatesSpotlight({
   if (!total) return null;
 
   const paused = hover || userPaused;
-  const u = slides[Math.min(i, total - 1)];
-  const a = SPOT_ACCENTS[i % SPOT_ACCENTS.length];
+  const idx0 = Math.min(i, total - 1);
+  const u = slides[idx0];
+  const a = SPOT_ACCENTS[idx0 % SPOT_ACCENTS.length];
   const fresh = !u.demo && isRecent(u.date);
 
   const onKey = (e) => {
@@ -259,6 +325,23 @@ function UpdatesSpotlight({
     if (Math.abs(dx) > 50) (dx < 0 ? next : prev)();
     touchX.current = null;
   };
+  const onMove = (e) => {
+    const el = tiltRef.current;
+    if (!el) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - 0.5;
+    const y = (e.clientY - r.top) / r.height - 0.5;
+    el.style.setProperty("--ry", `${x * 12}deg`);
+    el.style.setProperty("--rx", `${-y * 9}deg`);
+  };
+  const onLeave = () => {
+    setHover(false);
+    const el = tiltRef.current;
+    if (el) {
+      el.style.setProperty("--ry", "0deg");
+      el.style.setProperty("--rx", "0deg");
+    }
+  };
 
   return (
     <section
@@ -267,7 +350,8 @@ function UpdatesSpotlight({
       tabIndex={0}
       onKeyDown={onKey}
       onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
+      onMouseMove={onMove}
+      onMouseLeave={onLeave}
       onFocus={() => setHover(true)}
       onBlur={() => setHover(false)}
       onTouchStart={onTouchStart}
@@ -276,16 +360,16 @@ function UpdatesSpotlight({
     >
       <style>{SPOT_CSS}</style>
 
-      <div className="relative h-[78vh] min-h-[540px] max-h-[820px] w-full">
+      <div className="relative w-full min-h-[640px] lg:h-[82vh] lg:max-h-[800px] lg:min-h-[600px]">
         {/* BACKGROUND LAYERS (cross-fade) */}
         {slides.map((s, idx) => {
-          const active = idx === i;
+          const active = idx === idx0;
           const ac = SPOT_ACCENTS[idx % SPOT_ACCENTS.length];
           return (
             <div
               key={s.id ?? idx}
               aria-hidden={!active}
-              className="absolute inset-0 -z-10 transition-opacity duration-[900ms] ease-out"
+              className="absolute inset-0 -z-10 overflow-hidden transition-opacity duration-[900ms] ease-out"
               style={{ opacity: active ? 1 : 0 }}
             >
               {s.image ? (
@@ -294,8 +378,8 @@ function UpdatesSpotlight({
                   alt=""
                   loading={idx === 0 ? "eager" : "lazy"}
                   draggable={false}
-                  className={`h-full w-full object-cover ${
-                    active ? "ns-kenburns" : ""
+                  className={`h-full w-full object-cover opacity-60 blur-2xl saturate-150 ${
+                    active ? "ns-kenburns" : "scale-125"
                   }`}
                   style={{ animationPlayState: paused ? "paused" : "running" }}
                 />
@@ -307,25 +391,32 @@ function UpdatesSpotlight({
                 />
               )}
 
-              {/* colour wash: tinted left side for text legibility */}
+              {/* colour wash for legibility */}
               <div
                 className="absolute inset-0"
                 style={{
-                  background: `linear-gradient(100deg, ${ac.wash} 0%, rgba(9,9,11,0.82) 34%, rgba(9,9,11,0.35) 66%, rgba(9,9,11,0.08) 100%)`,
+                  background: `linear-gradient(100deg, ${ac.wash} 0%, rgba(9,9,11,0.82) 38%, rgba(9,9,11,0.55) 70%, rgba(9,9,11,0.35) 100%)`,
                 }}
               />
-              {/* bottom vignette */}
-              <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/25 to-transparent" />
-              {/* breathing colour glow */}
+              <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/30 to-zinc-950/40" />
+
+              {/* drifting colour blobs */}
               <div
-                className="ns-glow pointer-events-none absolute -left-24 bottom-[-20%] h-[75%] w-[60%] rounded-full blur-3xl"
+                className="ns-drift-a pointer-events-none absolute -left-24 bottom-[-18%] h-[70%] w-[55%] rounded-full blur-3xl"
                 style={{
                   background: `radial-gradient(closest-side, ${ac.glow}, transparent)`,
                 }}
               />
+              <div
+                className="ns-drift-b pointer-events-none absolute -right-20 -top-24 h-[65%] w-[45%] rounded-full blur-3xl"
+                style={{
+                  background: `radial-gradient(closest-side, ${ac.glow}, transparent)`,
+                }}
+              />
+
               {/* fine dot texture */}
               <div
-                className="absolute inset-0 opacity-[0.06] mix-blend-overlay"
+                className="absolute inset-0 opacity-[0.07] mix-blend-overlay"
                 style={{
                   backgroundImage: "radial-gradient(#fff 1px, transparent 1px)",
                   backgroundSize: "4px 4px",
@@ -335,9 +426,45 @@ function UpdatesSpotlight({
           );
         })}
 
+        {/* FLOATING PARTICLES */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-[5] overflow-hidden"
+        >
+          {particles.map((p, k) => (
+            <span
+              key={k}
+              className="ns-particle absolute rounded-full"
+              style={{
+                left: `${p.left}%`,
+                bottom: `${p.bottom}%`,
+                width: p.size,
+                height: p.size,
+                background: a.chip,
+                boxShadow: `0 0 12px ${a.chip}`,
+                animationDelay: `${p.delay}s`,
+                animationDuration: `${p.dur}s`,
+                animationPlayState: paused ? "paused" : "running",
+              }}
+            />
+          ))}
+        </div>
+
+        {/* OUTLINED WATERMARK NUMBER */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -left-4 bottom-4 hidden select-none font-display text-[16rem] font-bold leading-none lg:block"
+          style={{
+            color: "transparent",
+            WebkitTextStroke: "1px rgba(255,255,255,0.12)",
+          }}
+        >
+          {String(idx0 + 1).padStart(2, "0")}
+        </span>
+
         {/* TOP BAR */}
-        <div className="container-x absolute inset-x-0 top-0 z-10 flex items-center justify-between pt-6">
-          <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-zinc-950/50 px-3.5 py-1.5 text-[11px] font-medium text-white backdrop-blur-md">
+        <div className="container-x absolute inset-x-0 top-0 z-20 flex items-center justify-between pt-5 sm:pt-6">
+          <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-zinc-950/50 px-3 py-1.5 text-[11px] font-medium text-white backdrop-blur-md sm:px-3.5">
             <span className="relative flex h-2 w-2">
               <span
                 className="ns-ping absolute inline-flex h-full w-full rounded-full"
@@ -355,16 +482,20 @@ function UpdatesSpotlight({
 
           <span className="font-display text-sm tabular-nums text-white/80">
             <span className="text-2xl font-semibold text-white">
-              {String(i + 1).padStart(2, "0")}
+              {String(idx0 + 1).padStart(2, "0")}
             </span>
             <span className="mx-1.5 text-white/40">/</span>
             {String(total).padStart(2, "0")}
           </span>
         </div>
 
-        {/* SLIDE CONTENT (re-keyed so the entrance animation replays) */}
-        <div className="container-x absolute inset-0 z-10 flex items-center pb-28 pt-20">
-          <div key={u.id ?? i} className="max-w-2xl">
+        {/* SLIDE CONTENT (re-keyed so entrance animations replay) */}
+        <div
+          key={u.id ?? idx0}
+          className="container-x relative z-10 grid h-full grid-cols-1 items-center gap-6 pb-32 pt-20 sm:pt-24 lg:grid-cols-12 lg:gap-12 lg:pb-28"
+        >
+          {/* TEXT */}
+          <div className="order-2 min-w-0 lg:order-1 lg:col-span-7">
             <div
               className="ns-rise flex flex-wrap items-center gap-2.5"
               style={{ animationDelay: "0.05s" }}
@@ -376,7 +507,8 @@ function UpdatesSpotlight({
                 {u.category}
               </span>
               {fresh && (
-                <span className="rounded-full border border-white/40 bg-white/10 px-3 py-1 text-[11px] font-semibold backdrop-blur">
+                <span className="inline-flex items-center gap-1 rounded-full border border-white/40 bg-white/10 px-3 py-1 text-[11px] font-semibold backdrop-blur">
+                  <Sparkles size={11} />
                   New
                 </span>
               )}
@@ -387,20 +519,20 @@ function UpdatesSpotlight({
             </div>
 
             <h2
-              className="ns-rise mt-5 text-4xl font-semibold leading-[1.05] !text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.5)] sm:text-5xl lg:text-7xl"
+              className="ns-rise mt-4 break-words text-3xl font-semibold leading-[1.08] !text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.5)] sm:mt-5 sm:text-5xl lg:text-6xl"
               style={{ animationDelay: "0.2s" }}
             >
               {u.title}
             </h2>
 
             <span
-              className="ns-line mt-6 block h-[3px] w-24 rounded-full"
+              className="ns-line mt-5 block h-[3px] w-24 rounded-full"
               style={{ background: a.chip }}
             />
 
             {u.description && (
               <p
-                className="ns-rise mt-5 line-clamp-3 max-w-xl text-sm leading-relaxed text-zinc-100/90 sm:text-lg"
+                className="ns-rise mt-4 line-clamp-3 max-w-xl text-sm leading-relaxed text-zinc-100/90 sm:mt-5 sm:text-lg"
                 style={{ animationDelay: "0.4s" }}
               >
                 {u.description}
@@ -408,12 +540,12 @@ function UpdatesSpotlight({
             )}
 
             <div
-              className="ns-rise mt-8 flex flex-wrap items-center gap-3"
+              className="ns-rise mt-6 flex flex-col gap-3 min-[420px]:flex-row min-[420px]:flex-wrap min-[420px]:items-center sm:mt-8"
               style={{ animationDelay: "0.6s" }}
             >
               <Link
                 to="/contact"
-                className="ns-shine relative inline-flex items-center gap-2 overflow-hidden rounded-full px-6 py-3 text-sm font-semibold text-zinc-950 shadow-lg shadow-black/30 transition hover:scale-[1.03]"
+                className="ns-shine relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full px-6 py-3 text-sm font-semibold text-zinc-950 shadow-lg shadow-black/30 transition hover:scale-[1.03]"
                 style={{ background: a.chip }}
               >
                 Enquire now
@@ -422,11 +554,54 @@ function UpdatesSpotlight({
               <button
                 type="button"
                 onClick={() => onSelect?.(u)}
-                className="inline-flex items-center gap-2 rounded-full border border-white/35 bg-white/10 px-6 py-3 text-sm font-semibold text-white backdrop-blur-md transition hover:bg-white hover:text-zinc-950"
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-white/35 bg-white/10 px-6 py-3 text-sm font-semibold text-white backdrop-blur-md transition hover:bg-white hover:text-zinc-950"
               >
                 View details
                 <ArrowUpRight size={16} />
               </button>
+            </div>
+          </div>
+
+          {/* POSTER CARD */}
+          <div className="order-1 flex min-w-0 justify-center lg:order-2 lg:col-span-5 lg:justify-end">
+            <div className="ns-poster-in" style={{ "--r": "-2deg" }}>
+              <div className="ns-float">
+                <button
+                  ref={tiltRef}
+                  type="button"
+                  onClick={() => onSelect?.(u)}
+                  aria-label={`Open announcement: ${u.title}`}
+                  className="ns-tilt ns-shine group relative block overflow-hidden rounded-2xl bg-zinc-900 ring-1 ring-white/30 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.75)]"
+                >
+                  {u.image ? (
+                    <img
+                      src={u.image}
+                      alt={u.title}
+                      draggable={false}
+                      className="block max-h-[30vh] w-auto max-w-[78vw] object-contain sm:max-h-[36vh] lg:max-h-[54vh] lg:max-w-full"
+                    />
+                  ) : (
+                    <Scene
+                      kind={SPOT_SCENES[idx0 % SPOT_SCENES.length]}
+                      label={u.title}
+                      className="h-[200px] w-[78vw] max-w-[420px] sm:h-[260px] lg:h-[360px]"
+                    />
+                  )}
+
+                  <span
+                    className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-zinc-950 shadow"
+                    style={{ background: a.chip }}
+                  >
+                    <Megaphone size={11} />
+                    {fresh ? "New" : "Featured"}
+                  </span>
+
+                  <span className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-zinc-950/85 to-transparent px-4 pb-3 pt-8 text-xs font-semibold text-white opacity-100 transition lg:opacity-0 lg:group-hover:opacity-100">
+                    View full announcement
+                    <ArrowUpRight size={14} />
+                  </span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -455,7 +630,7 @@ function UpdatesSpotlight({
 
         {/* SEGMENTED PROGRESS NAV */}
         {total > 1 && (
-          <div className="container-x absolute inset-x-0 bottom-0 z-20 pb-6">
+          <div className="container-x absolute inset-x-0 bottom-0 z-20 pb-5 sm:pb-6">
             <div className="flex items-end gap-3">
               <button
                 type="button"
@@ -467,14 +642,14 @@ function UpdatesSpotlight({
               </button>
 
               <div
-                className="grid flex-1 gap-3"
+                className="grid flex-1 gap-2 sm:gap-3"
                 style={{
                   gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))`,
                 }}
               >
                 {slides.map((s, idx) => {
-                  const done = idx < i;
-                  const active = idx === i;
+                  const done = idx < idx0;
+                  const active = idx === idx0;
                   return (
                     <button
                       key={s.id ?? idx}
@@ -482,7 +657,7 @@ function UpdatesSpotlight({
                       onClick={() => go(idx)}
                       aria-label={`Go to announcement ${idx + 1}: ${s.title}`}
                       aria-current={active}
-                      className="group text-left"
+                      className="group min-w-0 text-left"
                     >
                       <span
                         className="mb-2 hidden truncate text-xs text-white/55 transition group-hover:text-white md:block"
@@ -492,7 +667,7 @@ function UpdatesSpotlight({
                       </span>
                       <span className="relative block h-[3px] overflow-hidden rounded-full bg-white/25">
                         <span
-                          key={active ? `a-${i}` : `s-${idx}`}
+                          key={active ? `a-${idx0}` : `s-${idx}`}
                           onAnimationEnd={active ? next : undefined}
                           className="absolute inset-0 origin-left rounded-full"
                           style={{
@@ -514,6 +689,218 @@ function UpdatesSpotlight({
         )}
       </div>
     </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  ANNOUNCEMENT POP-UP (opens on first visit and from any update)     */
+/* ------------------------------------------------------------------ */
+
+function UpdateModal({ update: u, updates, onClose, onStep }) {
+  const idx = updates.findIndex((x) => x.id === u.id);
+  const a = SPOT_ACCENTS[(idx < 0 ? 0 : idx) % SPOT_ACCENTS.length];
+  const fresh = !u.demo && isRecent(u.date);
+  const hasImg = Boolean(u.image);
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === "Escape") onClose();
+      if (e.key === "ArrowRight") onStep(1);
+      if (e.key === "ArrowLeft") onStep(-1);
+    };
+    window.addEventListener("keydown", onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [onClose, onStep]);
+
+  return createPortal(
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={u.title}
+      className="ns-fade fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-zinc-950/80 p-3 backdrop-blur-md sm:p-6"
+      onClick={onClose}
+    >
+      <style>{SPOT_CSS}</style>
+
+      {/* soft accent glow behind the card */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1/2 top-1/2 h-[70vh] w-[70vw] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl"
+        style={{
+          background: `radial-gradient(closest-side, ${a.glow}, transparent)`,
+        }}
+      />
+
+      {/* gradient border */}
+      <div
+        className={`ns-pop relative w-full rounded-[28px] p-[2px] shadow-2xl ${
+          hasImg ? "max-w-5xl" : "max-w-2xl"
+        }`}
+        style={{
+          background: `linear-gradient(135deg, ${a.chip}, rgba(255,255,255,0.25) 40%, ${a.chip})`,
+        }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div
+          className={`relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-3xl bg-white ${
+            hasImg ? "md:grid md:grid-cols-12" : ""
+          }`}
+        >
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close announcement"
+            className="absolute right-3 top-3 z-30 grid h-10 w-10 place-items-center rounded-full bg-zinc-950/85 text-white shadow-lg ring-1 ring-white/25 transition hover:scale-105 hover:bg-zinc-950 sm:right-4 sm:top-4"
+          >
+            <X size={18} />
+          </button>
+
+          {/* MEDIA SIDE */}
+          {hasImg ? (
+            <div className="relative flex min-h-[220px] shrink-0 items-center justify-center overflow-hidden bg-zinc-950 md:col-span-7 md:min-h-[480px]">
+              <img
+                src={u.image}
+                alt=""
+                aria-hidden="true"
+                className="absolute inset-0 h-full w-full scale-125 object-cover opacity-50 blur-2xl"
+              />
+              <img
+                src={u.image}
+                alt={u.title}
+                className="relative max-h-[38vh] w-full object-contain p-3 md:max-h-[84vh] md:p-6"
+              />
+              <span
+                className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-zinc-950 shadow sm:left-4 sm:top-4"
+                style={{ background: a.chip }}
+              >
+                <Sparkles size={11} />
+                {fresh ? "New announcement" : "Announcement"}
+              </span>
+            </div>
+          ) : (
+            <div
+              className="relative flex items-center gap-3 px-6 py-5 sm:px-8"
+              style={{
+                background: `linear-gradient(120deg, ${a.chip}, rgba(255,255,255,0.9))`,
+              }}
+            >
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-zinc-950 text-white">
+                <Megaphone size={20} />
+              </span>
+              <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-zinc-950">
+                {fresh ? "New announcement" : "Announcement"}
+              </span>
+            </div>
+          )}
+
+          {/* TEXT SIDE */}
+          <div
+            className={`flex min-h-0 flex-1 flex-col justify-between overflow-y-auto p-5 sm:p-8 ${
+              hasImg ? "md:col-span-5 md:p-9" : ""
+            }`}
+          >
+            <div>
+              <div className="flex flex-wrap items-center gap-2 pr-10">
+                <span
+                  className="rounded-full px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-zinc-950"
+                  style={{ background: a.chip }}
+                >
+                  {u.category}
+                </span>
+                <time
+                  dateTime={u.date}
+                  className="inline-flex items-center gap-1.5 font-mono text-xs text-zinc-500"
+                >
+                  <CalendarDays size={12} />
+                  {fmt(u.date)}
+                </time>
+              </div>
+
+              <h3 className="mt-4 break-words text-2xl font-semibold leading-tight text-zinc-950 sm:text-4xl">
+                {u.title}
+              </h3>
+
+              <span
+                className="mt-4 block h-[3px] w-16 rounded-full"
+                style={{ background: a.chip }}
+              />
+
+              {u.description && (
+                <p className="mt-4 max-h-56 overflow-y-auto whitespace-pre-line pr-2 text-sm leading-relaxed text-zinc-600 sm:text-base">
+                  {u.description}
+                </p>
+              )}
+            </div>
+
+            <div className="mt-6 space-y-4 border-t border-zinc-200 pt-5 sm:mt-8">
+              <div className="flex flex-col gap-3 min-[420px]:flex-row min-[420px]:items-center">
+                <Link
+                  to="/contact"
+                  onClick={onClose}
+                  className="ns-shine relative inline-flex flex-1 items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-zinc-950 shadow-md transition hover:scale-[1.02]"
+                  style={{ background: a.chip }}
+                >
+                  Enquire now
+                  <ArrowRight size={15} />
+                </Link>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="inline-flex items-center justify-center rounded-full border border-zinc-300 px-6 py-3 text-sm font-semibold text-zinc-800 transition hover:border-zinc-950 hover:bg-zinc-950 hover:text-white"
+                >
+                  Close
+                </button>
+              </div>
+
+              {updates.length > 1 && (
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5">
+                    {updates.slice(0, 8).map((x, k) => (
+                      <span
+                        key={x.id ?? k}
+                        aria-hidden="true"
+                        className="h-1.5 rounded-full transition-all"
+                        style={{
+                          width: k === idx ? 22 : 6,
+                          background: k === idx ? a.chip : "#d4d4d8",
+                        }}
+                      />
+                    ))}
+                    <span className="ml-2 font-mono text-[11px] text-zinc-400">
+                      {idx + 1} / {updates.length}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      aria-label="Previous announcement"
+                      onClick={() => onStep(-1)}
+                      className="grid h-9 w-9 place-items-center rounded-full border border-zinc-300 text-zinc-800 transition hover:border-zinc-950 hover:bg-zinc-950 hover:text-white"
+                    >
+                      <ChevronLeft size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Next announcement"
+                      onClick={() => onStep(1)}
+                      className="grid h-9 w-9 place-items-center rounded-full border border-zinc-300 text-zinc-800 transition hover:border-zinc-950 hover:bg-zinc-950 hover:text-white"
+                    >
+                      <ChevronRight size={16} />
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -869,7 +1256,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 1b. FULL-WIDTH ADVERTISEMENT-STYLE UPDATES CAROUSEL */}
+      {/* 1b. FULL-WIDTH ADVERTISEMENT-STYLE UPDATES SHOWCASE */}
       <UpdatesSpotlight
         updates={updates}
         demo={updFallback}
@@ -1217,133 +1604,15 @@ export default function Home() {
           document.body,
         )}
 
-      {/* WIDE PROMO / AD SPOTLIGHT LIGHTBOX */}
-      {updateDetail &&
-        createPortal(
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={updateDetail.title}
-            className="fixed inset-0 z-[100] flex items-center justify-center bg-zinc-950/85 p-4 backdrop-blur-md sm:p-6"
-            onClick={() => setUpdateDetail(null)}
-          >
-            <div
-              className={`fade-up relative flex max-h-[90vh] w-full flex-col overflow-hidden rounded-3xl border border-white/15 bg-white shadow-2xl ${
-                updateDetail.image
-                  ? "max-w-4xl md:grid md:grid-cols-12"
-                  : "max-w-2xl"
-              }`}
-              onClick={(e) => e.stopPropagation()}
-            >
-              {/* Global Close Button */}
-              <button
-                type="button"
-                onClick={() => setUpdateDetail(null)}
-                aria-label="Close announcement"
-                className="absolute right-4 top-4 z-20 grid h-10 w-10 place-items-center rounded-full bg-zinc-950/85 text-white shadow-lg ring-1 ring-white/25 transition hover:scale-105 hover:bg-zinc-950"
-              >
-                <X size={18} />
-              </button>
-
-              {updateDetail.image && (
-                <div className="relative flex min-h-[240px] items-center justify-center bg-zinc-950 md:col-span-7 md:min-h-[460px]">
-                  <img
-                    src={updateDetail.image}
-                    alt={updateDetail.title}
-                    className="max-h-[45vh] w-full object-contain md:max-h-[82vh]"
-                  />
-                  <span className="absolute left-4 top-4 rounded-full bg-white/95 px-3.5 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-zinc-950 shadow">
-                    {updateDetail.category}
-                  </span>
-                </div>
-              )}
-
-              <div
-                className={`flex flex-col justify-between overflow-y-auto p-6 sm:p-8 ${
-                  updateDetail.image ? "md:col-span-5 md:p-9" : ""
-                }`}
-              >
-                <div>
-                  <div className="flex flex-wrap items-center gap-2 pr-10">
-                    {!updateDetail.image && (
-                      <span className="rounded-full bg-zinc-950 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-white">
-                        {updateDetail.category}
-                      </span>
-                    )}
-                    <time
-                      dateTime={updateDetail.date}
-                      className="font-mono text-xs text-zinc-500"
-                    >
-                      {fmt(updateDetail.date)}
-                    </time>
-                    {!updateDetail.demo && isRecent(updateDetail.date) && (
-                      <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-emerald-700">
-                        New Announcement
-                      </span>
-                    )}
-                  </div>
-
-                  <h3 className="mt-4 text-3xl font-semibold leading-tight text-zinc-950 sm:text-4xl">
-                    {updateDetail.title}
-                  </h3>
-
-                  {updateDetail.description && (
-                    <p className="mt-4 max-h-52 overflow-y-auto whitespace-pre-line pr-2 text-sm leading-relaxed text-zinc-600 sm:text-base">
-                      {updateDetail.description}
-                    </p>
-                  )}
-                </div>
-
-                <div className="mt-8 space-y-4 border-t border-zinc-200 pt-5">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <Link
-                      to="/contact"
-                      onClick={() => setUpdateDetail(null)}
-                      className="btn-navy flex-1"
-                    >
-                      Enquire Now
-                      <ArrowRight size={15} />
-                    </Link>
-                    <button
-                      type="button"
-                      className="btn-gold"
-                      onClick={() => setUpdateDetail(null)}
-                    >
-                      Close
-                    </button>
-                  </div>
-
-                  {updates.length > 1 && (
-                    <div className="flex items-center justify-between pt-1">
-                      <span className="font-mono text-[11px] text-zinc-400">
-                        Announcement {updateIdx + 1} of {updates.length}
-                      </span>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          aria-label="Previous announcement"
-                          onClick={() => stepUpdate(-1)}
-                          className="grid h-9 w-9 place-items-center rounded-full border border-zinc-300 text-zinc-800 transition hover:border-zinc-950 hover:bg-zinc-950 hover:text-white"
-                        >
-                          <ChevronLeft size={16} />
-                        </button>
-                        <button
-                          type="button"
-                          aria-label="Next announcement"
-                          onClick={() => stepUpdate(1)}
-                          className="grid h-9 w-9 place-items-center rounded-full border border-zinc-300 text-zinc-800 transition hover:border-zinc-950 hover:bg-zinc-950 hover:text-white"
-                        >
-                          <ChevronRight size={16} />
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>,
-          document.body,
-        )}
+      {/* ANNOUNCEMENT POP-UP */}
+      {updateDetail && (
+        <UpdateModal
+          update={updateDetail}
+          updates={updates}
+          onClose={() => setUpdateDetail(null)}
+          onStep={stepUpdate}
+        />
+      )}
 
       {/* 7. WHY CHOOSE NOVACREST (Clean 3x2 Bento Grid) */}
       <section className="section bg-white">
