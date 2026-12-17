@@ -21,11 +21,13 @@ export default function Footer() {
               {SITE.tagline}
             </p>
           </div>
+
           <div className="flex flex-wrap gap-3">
             <Link to="/architecture#enquiry" className="btn-gold">
               Project Enquiry
               <ArrowUpRight size={16} />
             </Link>
+
             <Link to="/careers" className="btn-ghost text-white">
               Career Hub
             </Link>
@@ -61,6 +63,7 @@ export default function Footer() {
                   {SITE.email}
                 </a>
               </li>
+
               <li className="flex items-start gap-2.5">
                 <Phone size={15} className="mt-0.5 shrink-0 text-white" />
                 <a
@@ -70,6 +73,7 @@ export default function Footer() {
                   {SITE.phone}
                 </a>
               </li>
+
               <li className="flex items-start gap-2.5">
                 <Globe size={15} className="mt-0.5 shrink-0 text-white" />
                 <a
@@ -79,6 +83,7 @@ export default function Footer() {
                   {SITE.website}
                 </a>
               </li>
+
               {SITE.address && (
                 <li className="flex items-start gap-2.5">
                   <MapPin size={15} className="mt-0.5 shrink-0 text-white" />
@@ -124,6 +129,7 @@ export default function Footer() {
               </b>{" "}
               on MyInstitute.
             </p>
+
             <div className="flex flex-col items-start gap-2.5">
               <Link
                 to="/student-login"
@@ -131,12 +137,14 @@ export default function Footer() {
               >
                 Student Login
               </Link>
+
               <ExternalButton
                 href={SITE.appLinks.appStore}
                 className="btn-ghost w-full justify-start text-xs text-white"
               >
                 App Store (MyInstitute)
               </ExternalButton>
+
               <ExternalButton
                 href={SITE.appLinks.playStore}
                 className="btn-ghost w-full justify-start text-xs text-white"
@@ -147,31 +155,38 @@ export default function Footer() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-800 py-6 text-xs text-zinc-500">
-          <p>
-            © {new Date().getFullYear()} {SITE.name}. All rights reserved.
-          </p>
-          <div className="flex gap-5">
-            <Link to="/legal/privacy" className="hover:text-white">
-              Privacy Policy
-            </Link>
-            <Link to="/legal/terms" className="hover:text-white">
-              Terms and Conditions
-            </Link>
-            <Link to="/admin" className="hover:text-white">
-              Admin Portal
-            </Link>
+        {/* Copyright and legal links */}
+        <div className="flex flex-col gap-4 border-t border-zinc-800 py-6 text-xs text-zinc-500">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p>
+              © {new Date().getFullYear()} {SITE.name}. All rights reserved.
+            </p>
+
+            <div className="flex flex-wrap gap-5">
+              <Link to="/legal/privacy" className="hover:text-white">
+                Privacy Policy
+              </Link>
+
+              <Link to="/legal/terms" className="hover:text-white">
+                Terms and Conditions
+              </Link>
+
+              <Link to="/admin" className="hover:text-white">
+                Admin Portal
+              </Link>
+            </div>
           </div>
 
+          {/* SRAVORA Technologies attribution */}
           <div className="text-center">
             Designed & Developed by{" "}
             <a
-              href="www.sravoratechnologies.com"
+              href="https://sravoratechnologies.com/"
               target="_blank"
               rel="noopener noreferrer"
               className="font-semibold text-zinc-300 transition-colors hover:text-white"
             >
-              Sravora Technologies
+              SRAVORA Technologies
               <ArrowUpRight size={12} className="ml-1 inline" />
             </a>
           </div>
