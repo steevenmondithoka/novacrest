@@ -26,6 +26,7 @@ import {
   Eye,
   EyeOff,
   ArrowRight,
+  ClipboardList,
 } from "lucide-react";
 import { getMe, login, logout } from "../../services/authService";
 import { getDashboard } from "../../services/dashboardService";
@@ -44,6 +45,7 @@ const SCREENS = [
   ["Enquiries", "Architectural Enquiries", Inbox, lz("Enquiries")],
   ["Applications", "Career Applications", Users, lz("Applications")],
   ["Opportunities", "Opportunities Management", Briefcase, lz("Opportunities")],
+  ["Forms", "Student Forms", ClipboardList, lazy(() => import("./AdminForms"))],
   ["Services", "Services Management", Layers, lz("ServicesAdmin")],
   ["Portfolio", "Portfolio Management", Image, lz("Projects")],
   [

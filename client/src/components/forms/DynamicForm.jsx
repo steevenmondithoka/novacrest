@@ -10,6 +10,19 @@ import { validate } from "../../utils/validate";
 import { mockSubmit } from "../../services/mockService";
 import { errorMessage } from "../../services/api";
 
+// What the file picker offers. The server re-checks every upload.
+const ACCEPT_ATTR = {
+  image: ".jpg,.jpeg,.png",
+  pdf: ".pdf",
+  document: ".pdf,.doc,.docx,.jpg,.jpeg,.png",
+};
+const ACCEPT_HINT = {
+  image: "JPG or PNG, max 5 MB",
+  pdf: "PDF, max 5 MB",
+  document: "PDF, Word, JPG or PNG, max 5 MB",
+};
+const GROUP = ["radio", "checkbox"];
+
 export default function DynamicForm({
   type,
   fields,
@@ -27,6 +40,10 @@ export default function DynamicForm({
   const set = (n, v) => {
     setValues((s) => ({ ...s, [n]: v }));
     setErrors((e) => ({ ...e, [n]: undefined }));
+  };
+  const toggle = (n, o) => {
+    const cur = values[n] || [];
+    set(n, cur.includes(o) ? cur.filter((x) => x !== o) : [...cur, o]);
   };
 
   async function onSubmit(ev) {
@@ -91,28 +108,37 @@ export default function DynamicForm({
       {fields.map((f) => {
         const id = `${type}-${f.name}`;
         const err = errors[f.name];
+        const isGroup = GROUP.includes(f.type);
         const span =
-          f.full || f.type === "textarea" || f.type === "file"
+          f.full || f.type === "textarea" || f.type === "file" || isGroup
             ? "sm:col-span-2"
             : "";
+        const labelCls =
+          "mb-1.5 block text-xs font-semibold uppercase tracking-wider text-zinc-700";
+        const star = f.required && (
+          <span className="ml-1 text-red-600" aria-hidden="true">
+            *
+          </span>
+        );
         return (
           <div key={f.name} className={span}>
-            <label
-              htmlFor={id}
-              className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-zinc-700"
-            >
-              {f.label}
-              {f.required && (
-                <span className="ml-1 text-red-600" aria-hidden="true">
-                  *
-                </span>
-              )}
-            </label>
+            {isGroup ? (
+              <p className={labelCls}>
+                {f.label}
+                {star}
+              </p>
+            ) : (
+              <label htmlFor={id} className={labelCls}>
+                {f.label}
+                {star}
+              </label>
+            )}
 
             {f.type === "textarea" ? (
               <textarea
                 id={id}
                 rows={4}
+                placeholder={f.placeholder}
                 className="input resize-y bg-zinc-50 focus:bg-white"
                 value={values[f.name] || ""}
                 onChange={(e) => set(f.name, e.target.value)}
@@ -129,6 +155,37 @@ export default function DynamicForm({
                   <option key={o}>{o}</option>
                 ))}
               </select>
+            ) : isGroup ? (
+              <div
+                role="group"
+                aria-label={f.label}
+                className="grid gap-2 sm:grid-cols-2"
+              >
+                {f.options.map((o) => (
+                  <label
+                    key={o}
+                    className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 text-sm text-zinc-800 transition hover:border-zinc-950 hover:bg-white"
+                  >
+                    {f.type === "radio" ? (
+                      <input
+                        type="radio"
+                        name={id}
+                        className="h-4 w-4 accent-zinc-950"
+                        checked={values[f.name] === o}
+                        onChange={() => set(f.name, o)}
+                      />
+                    ) : (
+                      <input
+                        type="checkbox"
+                        className="h-4 w-4 accent-zinc-950"
+                        checked={(values[f.name] || []).includes(o)}
+                        onChange={() => toggle(f.name, o)}
+                      />
+                    )}
+                    <span className="break-words">{o}</span>
+                  </label>
+                ))}
+              </div>
             ) : f.type === "file" ? (
               <label
                 htmlFor={id}
@@ -138,12 +195,13 @@ export default function DynamicForm({
                   <UploadCloud size={18} />
                 </span>
                 <span className="flex-1 truncate text-zinc-700">
-                  {values[f.name]?.name || "Choose a file to attach…"}
+                  {values[f.name]?.name ||
+                    `Choose a file${f.accept ? ` (${ACCEPT_HINT[f.accept]})` : " to attach…"}`}
                 </span>
                 <input
                   id={id}
                   type="file"
-                  accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                  accept={ACCEPT_ATTR[f.accept] || ACCEPT_ATTR.document}
                   className="sr-only"
                   onChange={(e) => set(f.name, e.target.files[0] || null)}
                 />
@@ -152,12 +210,16 @@ export default function DynamicForm({
               <input
                 id={id}
                 type={f.type}
+                placeholder={f.placeholder}
                 className="input bg-zinc-50 focus:bg-white"
                 value={values[f.name] || ""}
                 onChange={(e) => set(f.name, e.target.value)}
               />
             )}
 
+            {f.helpText && !err && (
+              <p className="mt-1.5 text-xs text-zinc-500">{f.helpText}</p>
+            )}
             {err && (
               <p
                 className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-red-600"

@@ -18,6 +18,7 @@ const OpportunityDetail = lazy(() =>
 );
 const Contact = lazy(() => import("./pages/Contact"));
 const Legal = lazy(() => import("./pages/Legal"));
+const StudentForm = lazy(() => import("./pages/StudentForm"));
 const Admin = lazy(() => import("./pages/admin/Admin"));
 
 const PageFallback = () => (
@@ -115,6 +116,14 @@ export default function App() {
           element={
             <L>
               <Contact />
+            </L>
+          }
+        />
+        <Route
+          path="/forms/:slug"
+          element={
+            <L>
+              <StudentForm />
             </L>
           }
         />
